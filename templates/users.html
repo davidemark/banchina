@@ -1,27 +1,22 @@
 {{define "content"}}
-
 <h2>Utenti</h2>
-
 <a href="/logout">Logout</a>
-
-<table border="1">
-
+<table>
 	<tr>
+		<th>ID</th>
 		<th>Username</th>
 		<th>Nome</th>
 		<th>Ruolo</th>
+		<th>Attivo</th>
 	</tr>
-
-	{{range .}}
-
+	{{range .Data}}
 	<tr>
+		<td>{{.ID}}</td>
 		<td>{{.Username}}</td>
 		<td>{{.FullName}}</td>
 		<td>{{.Role}}</td>
+		<td>{{if .Active}}✓{{else}}✗{{end}}</td>
 	</tr>
-
 	{{end}}
-
 </table>
-
 {{end}}

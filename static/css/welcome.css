@@ -1,0 +1,55 @@
+.welcome-page {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	text-align: center;
+	padding: 4rem 2rem;
+	min-height: calc(100vh - 57px);
+}
+
+.welcome-anchor {
+	width: 56px;
+	height: 56px;
+	color: var(--color-primary);
+	margin-bottom: 1.5rem;
+	opacity: 0.85;
+}
+
+.welcome-page h1 {
+	font-family: var(--font-display);
+	font-size: 2.2rem;
+	color: var(--color-primary);
+	margin-bottom: 0.5rem;
+}
+
+.welcome-rule {
+	width: 36px;
+	height: 2px;
+	background: var(--color-accent);
+	opacity: 0.5;
+	margin: 1rem auto 1.25rem;
+}
+
+.welcome-page p {
+	font-size: 1rem;
+	color: var(--color-text-muted);
+	margin-bottom: 2rem;
+}
+
+.btn-login {
+	display: inline-block;
+	background: var(--color-primary);
+	color: #fff;
+	padding: 0.72rem 2.4rem;
+	border-radius: var(--radius-md);
+	font-size: 0.95rem;
+	font-weight: 500;
+	text-decoration: none;
+	letter-spacing: 0.02em;
+	transition: background 0.2s;
+}
+
+.btn-login:hover {
+	background: var(--color-primary-hover);
+}

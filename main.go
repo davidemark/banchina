@@ -15,7 +15,8 @@ func main() {
 	// crea multiplexer
 	mux := http.NewServeMux()
 
-	// rotte pubbliche (login/logout)
+	// rotte pubbliche
+	mux.HandleFunc("/", handlers.WelcomePage)
 	mux.HandleFunc("/login", handlers.LoginPage)
 	mux.HandleFunc("/login/post", handlers.LoginPost)
 	mux.HandleFunc("/logout", handlers.Logout)
@@ -23,6 +24,10 @@ func main() {
 	// rotte protette admin
 	mux.HandleFunc("/admin/users",
 		middlewares.RequireAdmin(handlers.UsersPage),
+	)
+
+	mux.Handle("/static/",
+		http.StripPrefix("/static/", http.FileServer(http.Dir("static"))),
 	)
 
 	log.Println("Server avviato su :8080")

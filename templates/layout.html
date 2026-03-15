@@ -3,30 +3,26 @@
 
 <head>
 	<meta charset="UTF-8">
-	<title>Banchina - {{.Title}}</title>
-	<script src="https://unpkg.com/htmx.org@1.9.10"></script>
-	<style>
-		body {
-			font-family: sans-serif;
-			margin: 40px;
-		}
-
-		table {
-			border-collapse: collapse;
-		}
-
-		td,
-		th {
-			padding: 8px;
-			border: 1px solid #ddd;
-		}
-	</style>
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Banchina — {{.Title}}</title>
+	<link rel="stylesheet" href="/static/css/theme.css">
+	<link rel="stylesheet" href="/static/css/layout.css">
+	<link rel="icon" type="image/png" sizes="16x16" href="/static/img/favicon-16x16.png">
+	<link rel="icon" type="image/png" sizes="32x32" href="/static/img/favicon-32x32.png">
+	{{block "styles" .}}{{end}}
+	<script src="https://unpkg.com/htmx.org@1.9.10" defer></script>
 </head>
 
 <body>
-
-	<h1>Banchina - Gestione Ormeggiatori</h1>
-	<hr>
+	<header class="site-header">
+		<span class="logo-text">Banchina</span>
+		{{if .User}}
+		<nav class="site-nav">
+			<a href="/admin/users">Utenti</a>
+			<a href="/logout">Esci</a>
+		</nav>
+		{{end}}
+	</header>
 
 	<div id="content">
 		{{template "content" .}}

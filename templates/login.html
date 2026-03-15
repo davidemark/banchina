@@ -1,11 +1,26 @@
+{{block "styles" .}}
+<link rel="stylesheet" href="/static/css/login.css">
+{{end}}
+
 {{define "content"}}
-
-<h2>Login</h2>
-
-<form method="POST" action="/login/post">
-	<input type="text" name="username" placeholder="Username">
-	<input type="password" name="password" placeholder="Password">
-	<button type="submit">Login</button>
-</form>
-
+<div class="login-page">
+	<div class="login-card">
+		<div class="login-card-top">
+			<h2>Accedi</h2>
+			<p class="sub">Gestione Ormeggiatori</p>
+		</div>
+		<form method="POST" action="/login/post">
+			<div class="field">
+				<label>Username</label>
+				<input type="text" name="username" placeholder="Il tuo username" required autofocus>
+			</div>
+			<div class="field">
+				<label>Password</label>
+				<input type="password" name="password" placeholder="••••••••" required>
+			</div>
+			<button type="submit" class="submit-btn">Entra</button>
+		</form>
+		<div class="back-link"><a href="/">← Torna alla home</a></div>
+	</div>
+</div>
 {{end}}
