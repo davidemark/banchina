@@ -1,0 +1,45 @@
+{{define "vessel_table"}}
+<table id="vessel-table">
+	<thead>
+		<tr>
+			<th>Nome</th>
+			<th>Tipo</th>
+			<th>Azioni</th>
+		</tr>
+	</thead>
+	<tbody>
+		{{range .}}
+		<tr id="vessel-row-{{.ID}}">
+			<td>
+				<span class="view-mode">{{.Name}}</span>
+				<input class="edit-mode" type="text" name="name" value="{{.Name}}">
+			</td>
+			<td>
+				<span class="view-mode">{{.Type}}</span>
+				<select class="edit-mode" name="type">
+					<option value="veloce" {{if eq .Type "veloce" }}selected{{end}}>Veloce</option>
+					<option value="nave" {{if eq .Type "nave" }}selected{{end}}>Nave</option>
+					<option value="mini_crociera" {{if eq .Type "mini_crociera" }}selected{{end}}>Mini crociera</option>
+					<option value="nave_cisterna" {{if eq .Type "nave_cisterna" }}selected{{end}}>Nave cisterna</option>
+				</select>
+			</td>
+			<td class="actions">
+				<button class="view-mode btn-edit" data-id="{{.ID}}" data-type="vessel"
+					onclick="startEdit(this)">Modifica</button>
+				<button class="view-mode btn-delete" hx-post="/admin/mezzi/delete" hx-vals='{"id": "{{.ID}}"}'
+					hx-target="#vessel-table" hx-swap="outerHTML" hx-confirm="Eliminare {{.Name}}?">Elimina</button>
+				<button class="edit-mode btn-save" hx-post="/admin/mezzi/update"
+					hx-include="#vessel-row-{{.ID}} input, #vessel-row-{{.ID}} select" hx-vals='{"id": "{{.ID}}"}'
+					hx-target="#vessel-table" hx-swap="outerHTML">Salva</button>
+				<button class="edit-mode btn-cancel" data-id="{{.ID}}" data-type="vessel"
+					onclick="cancelEdit(this)">Annulla</button>
+			</td>
+		</tr>
+		{{else}}
+		<tr>
+			<td colspan="3" class="empty">Nessun mezzo registrato.</td>
+		</tr>
+		{{end}}
+	</tbody>
+</table>
+{{end}}

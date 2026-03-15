@@ -30,7 +30,7 @@ func LoginPost(w http.ResponseWriter, r *http.Request) {
 		Value: username,
 		Path:  "/",
 	})
-	http.Redirect(w, r, "/admin/users", http.StatusSeeOther)
+	http.Redirect(w, r, "/dashboard", http.StatusSeeOther)
 }
 
 func Logout(w http.ResponseWriter, r *http.Request) {

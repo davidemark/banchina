@@ -1,0 +1,34 @@
+{{define "base_table"}}
+<table id="base-table">
+	<thead>
+		<tr>
+			<th>Nome</th>
+			<th>Azioni</th>
+		</tr>
+	</thead>
+	<tbody>
+		{{range .}}
+		<tr id="base-row-{{.ID}}">
+			<td>
+				<span class="view-mode">{{.Name}}</span>
+				<input class="edit-mode" type="text" name="name" value="{{.Name}}">
+			</td>
+			<td class="actions">
+				<button class="view-mode btn-edit" data-id="{{.ID}}" data-type="base"
+					onclick="startEdit(this)">Modifica</button>
+				<button class="view-mode btn-delete" hx-post="/admin/basi/delete" hx-vals='{"id": "{{.ID}}"}'
+					hx-target="#base-table" hx-swap="outerHTML" hx-confirm="Eliminare {{.Name}}?">Elimina</button>
+				<button class="edit-mode btn-save" hx-post="/admin/basi/update" hx-include="#base-row-{{.ID}} input"
+					hx-vals='{"id": "{{.ID}}"}' hx-target="#base-table" hx-swap="outerHTML">Salva</button>
+				<button class="edit-mode btn-cancel" data-id="{{.ID}}" data-type="base"
+					onclick="cancelEdit(this)">Annulla</button>
+			</td>
+		</tr>
+		{{else}}
+		<tr>
+			<td colspan="2" class="empty">Nessuna base registrata.</td>
+		</tr>
+		{{end}}
+	</tbody>
+</table>
+{{end}}

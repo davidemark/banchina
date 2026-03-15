@@ -1,0 +1,43 @@
+{{block "styles" .}}
+<link rel="stylesheet" href="/static/css/admin-table.css">
+{{end}}
+
+{{define "content"}}
+<div class="admin-page">
+
+	<div class="admin-header">
+		<div>
+			<h2>Basi</h2>
+			<p>Gestione delle basi (isole)</p>
+		</div>
+		<a href="/dashboard" class="btn-back">← Dashboard</a>
+	</div>
+
+	<div class="add-form">
+		<h3>Aggiungi base</h3>
+		<form hx-post="/admin/basi/create" hx-target="#base-table" hx-swap="outerHTML"
+			hx-on::after-request="this.reset()">
+			<div class="form-row">
+				<input type="text" name="name" placeholder="Nome isola / base" required>
+				<button type="submit" class="btn-add">Aggiungi</button>
+			</div>
+		</form>
+	</div>
+
+	{{template "base_table" .Data}}
+
+</div>
+
+<script>
+	function startEdit(type, id) {
+		const row = document.getElementById(type + '-row-' + id);
+		row.querySelectorAll('.view-mode').forEach(el => el.style.display = 'none');
+		row.querySelectorAll('.edit-mode').forEach(el => el.style.display = '');
+	}
+	function cancelEdit(type, id) {
+		const row = document.getElementById(type + '-row-' + id);
+		row.querySelectorAll('.view-mode').forEach(el => el.style.display = '');
+		row.querySelectorAll('.edit-mode').forEach(el => el.style.display = 'none');
+	}
+</script>
+{{end}}

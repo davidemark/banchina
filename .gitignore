@@ -1,6 +1,12 @@
 # Binaries
 banchina
 
+# SQLite
+banchina.db*
+
+# env files
+.env
+
 # Services
 *.service
 
@@ -10,6 +16,3 @@ banchina
 
 # MacOS
 .DS_Store
-
-# Sqlite database
-banchina.db*

@@ -58,6 +58,17 @@ func createTables() {
 	if err != nil {
 		log.Fatal(err)
 	}
+
+	_, err = DB.Exec(`
+		CREATE TABLE IF NOT EXISTS vessels (
+			id   INTEGER PRIMARY KEY AUTOINCREMENT,
+			name TEXT NOT NULL UNIQUE,
+			type TEXT NOT NULL CHECK(type IN ('Veloce','Nave','Mini Crociera','Nave Cisterna'))
+		);
+	`)
+	if err != nil {
+		log.Fatal(err)
+	}
 }
 
 func createAdmin() {

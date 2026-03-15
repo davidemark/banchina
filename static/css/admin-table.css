@@ -1,0 +1,223 @@
+.admin-page {
+	max-width: 860px;
+	margin: 0 auto;
+	padding: 2.5rem 1.5rem;
+	font-family: var(--font-body);
+}
+
+.admin-header {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	margin-bottom: 2rem;
+}
+
+.admin-header h2 {
+	font-family: var(--font-display);
+	font-size: 1.6rem;
+	color: var(--color-primary);
+	margin-bottom: 0.2rem;
+}
+
+.admin-header p {
+	font-size: 0.9rem;
+	color: var(--color-text-muted);
+}
+
+.btn-back {
+	font-size: 0.85rem;
+	color: var(--color-text-muted);
+	text-decoration: none;
+	padding: 0.4rem 0.8rem;
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-sm);
+	transition: border-color 0.2s;
+}
+
+.btn-back:hover {
+	border-color: var(--color-accent);
+	color: var(--color-primary);
+}
+
+/* Form aggiunta */
+.add-form {
+	background: var(--color-surface);
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-lg);
+	padding: 1.4rem 1.2rem;
+	margin-bottom: 2rem;
+}
+
+.add-form h3 {
+	font-size: 0.85rem;
+	font-weight: 500;
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+	color: var(--color-text-muted);
+	margin-bottom: 1rem;
+}
+
+.form-row {
+	display: flex;
+	gap: 0.75rem;
+	flex-wrap: wrap;
+}
+
+.form-row input,
+.form-row select {
+	flex: 1;
+	min-width: 140px;
+	padding: 0.6rem 0.85rem;
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-sm);
+	font-size: 0.9rem;
+	font-family: var(--font-body);
+	background: var(--color-bg);
+	color: var(--color-text);
+}
+
+.form-row input:focus,
+.form-row select:focus {
+	outline: none;
+	border-color: var(--color-accent);
+}
+
+.btn-add {
+	padding: 0.6rem 1.4rem;
+	background: var(--color-primary);
+	color: #fff;
+	border: none;
+	border-radius: var(--radius-sm);
+	font-size: 0.9rem;
+	font-weight: 500;
+	cursor: pointer;
+	font-family: var(--font-body);
+	transition: background 0.2s;
+}
+
+.btn-add:hover {
+	background: var(--color-primary-hover);
+}
+
+/* Tabella */
+table {
+	width: 100%;
+	border-collapse: collapse;
+	background: var(--color-surface);
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-lg);
+	overflow: hidden;
+}
+
+thead tr {
+	background: var(--color-bg);
+	border-bottom: 1px solid var(--color-border);
+}
+
+th {
+	padding: 0.75rem 1rem;
+	text-align: left;
+	font-size: 0.78rem;
+	font-weight: 500;
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+	color: var(--color-text-muted);
+}
+
+td {
+	padding: 0.75rem 1rem;
+	border-bottom: 1px solid var(--color-border);
+	font-size: 0.92rem;
+	vertical-align: middle;
+}
+
+tbody tr:last-child td {
+	border-bottom: none;
+}
+
+tbody tr:hover {
+	background: var(--color-bg);
+}
+
+/* edit inline */
+.edit-mode {
+	display: none;
+}
+
+td input.edit-mode,
+td select.edit-mode {
+	padding: 0.4rem 0.6rem;
+	border: 1px solid var(--color-accent);
+	border-radius: var(--radius-sm);
+	font-size: 0.9rem;
+	font-family: var(--font-body);
+	background: var(--color-surface);
+	color: var(--color-text);
+	width: 100%;
+}
+
+.actions {
+	display: flex;
+	gap: 0.5rem;
+	flex-wrap: wrap;
+}
+
+.btn-edit,
+.btn-delete,
+.btn-save,
+.btn-cancel {
+	padding: 0.35rem 0.8rem;
+	border-radius: var(--radius-sm);
+	font-size: 0.82rem;
+	font-family: var(--font-body);
+	cursor: pointer;
+	border: 1px solid;
+	transition: opacity 0.15s;
+}
+
+.btn-edit {
+	background: transparent;
+	border-color: var(--color-accent);
+	color: var(--color-accent);
+}
+
+.btn-delete {
+	background: transparent;
+	border-color: var(--color-error);
+	color: var(--color-error);
+}
+
+.btn-save {
+	background: var(--color-primary);
+	border-color: var(--color-primary);
+	color: #fff;
+}
+
+.btn-cancel {
+	background: transparent;
+	border-color: var(--color-border);
+	color: var(--color-text-muted);
+}
+
+.btn-edit:hover {
+	opacity: 0.75;
+}
+
+.btn-delete:hover {
+	opacity: 0.75;
+}
+
+.btn-save:hover {
+	background: var(--color-primary-hover);
+}
+
+.btn-cancel:hover {
+	border-color: var(--color-text-muted);
+}
+
+.empty {
+	text-align: center;
+	color: var(--color-text-light);
+	font-style: italic;
+	padding: 2rem;
+}

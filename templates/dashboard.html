@@ -1,21 +1,51 @@
-{{define "content"}}
-<h2>Dashboard Admin</h2>
-
-<p>Benvenuto, {{.FullName}}!</p>
-
-<a href="/logout">Logout</a>
-
-<hr>
-
-<h3>Utenti</h3>
-
-<!-- bottone carica utenti via htmx -->
-<button hx-get="/admin/users/table" hx-target="#users-table" hx-swap="innerHTML">
-	Mostra utenti
-</button>
-
-<!-- div dove verrà caricata la tabella utenti -->
-<div id="users-table"></div>
-
+{{block "styles" .}}
+<link rel="stylesheet" href="/static/css/dashboard.css">
 {{end}}
-{{template "layout.html" .}}
+
+{{define "content"}}
+<div class="dashboard">
+
+	<div class="dashboard-welcome">
+		<h2>Benvenuto</h2>
+		<p>Pannello di controllo — Gestione Ormeggiatori</p>
+	</div>
+
+	<div class="dashboard-section">
+		<div class="section-label">Operativo</div>
+		<div class="card-grid">
+			<a href="/turni" class="dash-card">
+				<span class="dash-card-icon">📅</span>
+				<span class="dash-card-label">Turni</span>
+				<span class="dash-card-count">Calendario ormeggiatori</span>
+			</a>
+			<a href="/movimenti" class="dash-card">
+				<span class="dash-card-icon">🚢</span>
+				<span class="dash-card-label">Movimenti</span>
+				<span class="dash-card-count">Arrivi e partenze</span>
+			</a>
+		</div>
+	</div>
+
+	<div class="dashboard-section">
+		<div class="section-label">Amministrazione</div>
+		<div class="card-grid">
+			<a href="/admin/basi" class="dash-card">
+				<span class="dash-card-icon">🏝</span>
+				<span class="dash-card-label">Basi</span>
+				<span class="dash-card-count">{{.Data.BaseCount}} registrate</span>
+			</a>
+			<a href="/admin/mezzi" class="dash-card">
+				<span class="dash-card-icon">⛵</span>
+				<span class="dash-card-label">Mezzi</span>
+				<span class="dash-card-count">{{.Data.VesselCount}} registrati</span>
+			</a>
+			<a href="/admin/users" class="dash-card">
+				<span class="dash-card-icon">👥</span>
+				<span class="dash-card-label">Utenti</span>
+				<span class="dash-card-count">Gestione accessi</span>
+			</a>
+		</div>
+	</div>
+
+</div>
+{{end}}
