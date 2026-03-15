@@ -1,0 +1,15 @@
+<table id="users-table">
+	<tr>
+		<th>Username</th>
+		<th>Nome</th>
+		<th>Ruolo</th>
+	</tr>
+
+	{{range .}}
+	<tr>
+		<td>{{.Username}}</td>
+		<td>{{.FullName}}</td>
+		<td>{{.Role}}</td>
+	</tr>
+	{{end}}
+</table>

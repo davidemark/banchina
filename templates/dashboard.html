@@ -1,0 +1,21 @@
+{{define "content"}}
+<h2>Dashboard Admin</h2>
+
+<p>Benvenuto, {{.FullName}}!</p>
+
+<a href="/logout">Logout</a>
+
+<hr>
+
+<h3>Utenti</h3>
+
+<!-- bottone carica utenti via htmx -->
+<button hx-get="/admin/users/table" hx-target="#users-table" hx-swap="innerHTML">
+	Mostra utenti
+</button>
+
+<!-- div dove verrà caricata la tabella utenti -->
+<div id="users-table"></div>
+
+{{end}}
+{{template "layout.html" .}}

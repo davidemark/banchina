@@ -1,0 +1,15 @@
+# Binaries
+banchina
+
+# Services
+*.service
+
+# IDE / Editor
+.vscode/
+.idea/
+
+# MacOS
+.DS_Store
+
+# Sqlite database
+banchina.db*

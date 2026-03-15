@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="it">
+
+<head>
+	<meta charset="UTF-8">
+	<title>Banchina - {{.Title}}</title>
+	<script src="https://unpkg.com/htmx.org@1.9.10"></script>
+	<style>
+		body {
+			font-family: sans-serif;
+			margin: 40px;
+		}
+
+		table {
+			border-collapse: collapse;
+		}
+
+		td,
+		th {
+			padding: 8px;
+			border: 1px solid #ddd;
+		}
+	</style>
+</head>
+
+<body>
+
+	<h1>Banchina - Gestione Ormeggiatori</h1>
+	<hr>
+
+	<div id="content">
+		{{template "content" .}}
+	</div>
+
+</body>
+
+</html>
