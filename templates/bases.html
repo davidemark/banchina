@@ -27,17 +27,4 @@
 	{{template "base_table" .Data}}
 
 </div>
-
-<script>
-	function startEdit(type, id) {
-		const row = document.getElementById(type + '-row-' + id);
-		row.querySelectorAll('.view-mode').forEach(el => el.style.display = 'none');
-		row.querySelectorAll('.edit-mode').forEach(el => el.style.display = '');
-	}
-	function cancelEdit(type, id) {
-		const row = document.getElementById(type + '-row-' + id);
-		row.querySelectorAll('.view-mode').forEach(el => el.style.display = '');
-		row.querySelectorAll('.edit-mode').forEach(el => el.style.display = 'none');
-	}
-</script>
 {{end}}

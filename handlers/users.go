@@ -13,9 +13,17 @@ func UsersPage(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), 500)
 		return
 	}
+	bases, err := models.GetAllBases()
+	if err != nil {
+		http.Error(w, err.Error(), 500)
+		return
+	}
 	Render(w, r, "users.html", models.PageData{
 		Title: "Utenti",
-		Data:  users,
+		Data: struct {
+			Users []models.User
+			Bases []models.Base
+		}{users, bases},
 	})
 }
 
@@ -29,7 +37,15 @@ func UserCreate(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "campi obbligatori mancanti", 400)
 		return
 	}
-	if err := models.CreateUser(username, fullName, role, password); err != nil {
+
+	var defaultBaseID *int
+	if v := r.FormValue("default_base_id"); v != "" {
+		if n, err := strconv.Atoi(v); err == nil {
+			defaultBaseID = &n
+		}
+	}
+
+	if err := models.CreateUser(username, fullName, role, password, defaultBaseID); err != nil {
 		http.Error(w, err.Error(), 500)
 		return
 	}
@@ -47,12 +63,17 @@ func UserUpdate(w http.ResponseWriter, r *http.Request) {
 	role := r.FormValue("role")
 	active := r.FormValue("active") == "1"
 
-	if err := models.UpdateUser(id, username, fullName, role, active); err != nil {
+	var defaultBaseID *int
+	if v := r.FormValue("default_base_id"); v != "" {
+		if n, err := strconv.Atoi(v); err == nil {
+			defaultBaseID = &n
+		}
+	}
+
+	if err := models.UpdateUser(id, username, fullName, role, active, defaultBaseID); err != nil {
 		http.Error(w, err.Error(), 500)
 		return
 	}
-
-	// aggiorna password solo se fornita
 	if pw := r.FormValue("password"); pw != "" {
 		if err := models.UpdateUserPassword(id, pw); err != nil {
 			http.Error(w, err.Error(), 500)
@@ -88,7 +109,15 @@ func renderUserTable(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), 500)
 		return
 	}
-	RenderPartial(w, "partials/user_table.html", users)
+	bases, err := models.GetAllBases()
+	if err != nil {
+		http.Error(w, err.Error(), 500)
+		return
+	}
+	RenderPartial(w, "partials/user_table.html", struct {
+		Users []models.User
+		Bases []models.Base
+	}{users, bases})
 }
 
 // currentUser legge l'utente loggato dal context

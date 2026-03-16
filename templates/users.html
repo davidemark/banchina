@@ -4,7 +4,6 @@
 
 {{define "content"}}
 <div class="admin-page">
-
 	<div class="admin-header">
 		<div>
 			<h2>Utenti</h2>
@@ -26,32 +25,17 @@
 					<option value="admin">Admin</option>
 					<option value="user">User</option>
 				</select>
+				<select name="default_base_id">
+					<option value="">Base</option>
+					{{range .Data.Bases}}
+					<option value="{{.ID}}">{{.Name}}</option>
+					{{end}}
+				</select>
 				<button type="submit" class="btn-add">Aggiungi</button>
 			</div>
 		</form>
 	</div>
 
 	{{template "user_table" .Data}}
-
 </div>
-
-<script>
-	function startEdit(btn) {
-		const id = btn.dataset.id;
-		const type = btn.dataset.type;
-		const row = document.getElementById(type + '-row-' + id);
-		row.querySelectorAll('.view-mode').forEach(el => el.style.display = 'none');
-		row.querySelectorAll('.edit-mode').forEach(el => el.style.display = '');
-		// mostra campo password opzionale
-		const pwField = row.querySelector('.password-edit');
-		if (pwField) pwField.style.display = '';
-	}
-	function cancelEdit(btn) {
-		const id = btn.dataset.id;
-		const type = btn.dataset.type;
-		const row = document.getElementById(type + '-row-' + id);
-		row.querySelectorAll('.view-mode').forEach(el => el.style.display = '');
-		row.querySelectorAll('.edit-mode').forEach(el => el.style.display = 'none');
-	}
-</script>
 {{end}}

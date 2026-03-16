@@ -43,6 +43,22 @@ func main() {
 	mux.HandleFunc("/password/change", middlewares.RequireAuth(handlers.ChangePasswordPage))
 	mux.HandleFunc("/password/change/post", middlewares.RequireAuth(handlers.ChangePasswordPost))
 
+	// turni
+	mux.HandleFunc("/admin/turni/genera", middlewares.RequireAdmin(handlers.ShiftsGenerate))
+	mux.HandleFunc("/admin/turni", middlewares.RequireAdmin(handlers.ShiftsPage))
+	mux.HandleFunc("/admin/turni/create", middlewares.RequireAdmin(handlers.ShiftCreate))
+	mux.HandleFunc("/admin/turni/update", middlewares.RequireAdmin(handlers.ShiftUpdate))
+	mux.HandleFunc("/admin/turni/delete", middlewares.RequireAdmin(handlers.ShiftDelete))
+
+	// orari mezzi
+	mux.HandleFunc("/admin/orari-mezzi/create", middlewares.RequireAdmin(handlers.VesselScheduleCreate))
+	mux.HandleFunc("/admin/orari-mezzi/update", middlewares.RequireAdmin(handlers.VesselScheduleUpdate))
+	mux.HandleFunc("/admin/orari-mezzi/delete", middlewares.RequireAdmin(handlers.VesselScheduleDelete))
+	mux.HandleFunc("/admin/orari-mezzi", middlewares.RequireAdmin(handlers.VesselSchedulesPage))
+
+	// turni utente
+	mux.HandleFunc("/turni", middlewares.RequireAuth(handlers.UserShiftsPage))
+
 	// static files
 	mux.Handle("/static/", http.StripPrefix("/static/", http.FileServer(http.Dir("static"))))
 

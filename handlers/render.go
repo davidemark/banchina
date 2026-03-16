@@ -8,8 +8,34 @@ import (
 	"path/filepath"
 )
 
+var templateFuncs = template.FuncMap{
+	"prevMonth": func(m int) int {
+		if m == 1 {
+			return 12
+		}
+		return m - 1
+	},
+	"nextMonth": func(m int) int {
+		if m == 12 {
+			return 1
+		}
+		return m + 1
+	},
+	"deref": func(p *int) int {
+		if p == nil {
+			return 0
+		}
+		return *p
+	},
+	"isSelectedBase": func(baseID int, userBaseID *int) bool {
+		if userBaseID == nil {
+			return false
+		}
+		return *userBaseID == baseID
+	},
+}
+
 func Render(w http.ResponseWriter, r *http.Request, tmpl string, pd models.PageData) {
-	// inietta l'utente loggato se presente nel context
 	if u, ok := r.Context().Value(middlewares.UserKey).(*models.User); ok {
 		pd.User = u
 	}
@@ -21,7 +47,7 @@ func Render(w http.ResponseWriter, r *http.Request, tmpl string, pd models.PageD
 	partials, _ := filepath.Glob("templates/partials/*.html")
 	files = append(files, partials...)
 
-	t, err := template.ParseFiles(files...)
+	t, err := template.New("").Funcs(templateFuncs).ParseFiles(files...)
 	if err != nil {
 		http.Error(w, err.Error(), 500)
 		return
@@ -32,7 +58,7 @@ func Render(w http.ResponseWriter, r *http.Request, tmpl string, pd models.PageD
 }
 
 func RenderPartial(w http.ResponseWriter, partial string, data any) {
-	t, err := template.ParseFiles("templates/" + partial)
+	t, err := template.New("").Funcs(templateFuncs).ParseFiles("templates/" + partial)
 	if err != nil {
 		http.Error(w, err.Error(), 500)
 		return

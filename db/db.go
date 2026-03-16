@@ -34,40 +34,49 @@ func Init() {
 }
 
 func createTables() {
-	// Split CREATE TABLE statements into separate Exec calls
-	_, err := DB.Exec(`
-		CREATE TABLE IF NOT EXISTS bases (
+	queries := []string{
+		`CREATE TABLE IF NOT EXISTS bases (
 			id   INTEGER PRIMARY KEY AUTOINCREMENT,
 			name TEXT NOT NULL UNIQUE
-		);
-	`)
-	if err != nil {
-		log.Fatal(err)
-	}
-
-	_, err = DB.Exec(`
-		CREATE TABLE IF NOT EXISTS users (
-			id            INTEGER PRIMARY KEY AUTOINCREMENT,
-			username      TEXT NOT NULL UNIQUE,
-			password_hash TEXT NOT NULL,
-			full_name     TEXT,
-			role          TEXT NOT NULL,
-			active        BOOLEAN DEFAULT 1
-		);
-	`)
-	if err != nil {
-		log.Fatal(err)
-	}
-
-	_, err = DB.Exec(`
-		CREATE TABLE IF NOT EXISTS vessels (
+		)`,
+		`CREATE TABLE IF NOT EXISTS users (
+			id              INTEGER PRIMARY KEY AUTOINCREMENT,
+			username        TEXT NOT NULL UNIQUE,
+			password_hash   TEXT NOT NULL,
+			full_name       TEXT,
+			role            TEXT NOT NULL,
+			active          BOOLEAN DEFAULT 1,
+			default_base_id INTEGER REFERENCES bases(id)
+		)`,
+		`CREATE TABLE IF NOT EXISTS vessels (
 			id   INTEGER PRIMARY KEY AUTOINCREMENT,
 			name TEXT NOT NULL UNIQUE,
 			type TEXT NOT NULL CHECK(type IN ('Veloce','Nave','Mini Crociera','Nave Cisterna'))
-		);
-	`)
-	if err != nil {
-		log.Fatal(err)
+		)`,
+		`CREATE TABLE IF NOT EXISTS shifts (
+			id      INTEGER PRIMARY KEY AUTOINCREMENT,
+			user_id INTEGER NOT NULL REFERENCES users(id),
+			base_id INTEGER NOT NULL REFERENCES bases(id),
+			date    TEXT NOT NULL,
+			slot    TEXT NOT NULL CHECK(slot IN ('Mattina','Pomeriggio','Nave','Ferie')),
+			UNIQUE(user_id, date, slot)
+		)`,
+		`CREATE TABLE IF NOT EXISTS vessel_schedules (
+			id             INTEGER PRIMARY KEY AUTOINCREMENT,
+			vessel_id      INTEGER NOT NULL REFERENCES vessels(id),
+			from_base_id   INTEGER NOT NULL REFERENCES bases(id),
+			to_base_id     INTEGER NOT NULL REFERENCES bases(id),
+			departure_time TEXT NOT NULL,
+			arrival_time   TEXT NOT NULL,
+			valid_from     TEXT NOT NULL,
+			valid_until    TEXT,
+			CHECK(from_base_id != to_base_id)
+		)`,
+	}
+	for _, q := range queries {
+		if _, err := DB.Exec(q); err != nil {
+			log.Fatal(err)
+		}
 	}
 }
 

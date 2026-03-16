@@ -1,0 +1,40 @@
+{{block "styles" .}}
+<link rel="stylesheet" href="/static/css/shifts.css">
+{{end}}
+
+{{define "content"}}
+<div class="admin-page">
+	<div class="admin-header">
+		<div>
+			<h2>I miei turni — {{.Data.MonthName}} {{.Data.Year}}</h2>
+		</div>
+		<div class="header-actions">
+			<a href="/turni?year={{.Data.Year}}&month={{prevMonth .Data.Month}}" class="btn-back">← Mese prec.</a>
+			<a href="/turni?year={{.Data.Year}}&month={{nextMonth .Data.Month}}" class="btn-back">Mese succ. →</a>
+		</div>
+	</div>
+
+	<table class="shifts-table">
+		<thead>
+			<tr>
+				<th>Data</th>
+				<th>Base</th>
+				<th>Turno</th>
+			</tr>
+		</thead>
+		<tbody>
+			{{range .Data.Shifts}}
+			<tr>
+				<td>{{.Date}}</td>
+				<td>{{.BaseName}}</td>
+				<td><span class="slot-badge slot-{{.Slot}}">{{.Slot}}</span></td>
+			</tr>
+			{{else}}
+			<tr>
+				<td colspan="3" class="empty">Nessun turno per questo mese.</td>
+			</tr>
+			{{end}}
+		</tbody>
+	</table>
+</div>
+{{end}}

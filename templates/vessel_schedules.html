@@ -1,0 +1,81 @@
+{{block "styles" .}}
+<link rel="stylesheet" href="/static/css/admin-table.css">
+{{end}}
+
+{{define "content"}}
+<div class="admin-page">
+	<div class="admin-header">
+		<div>
+			<h2>Orari mezzi</h2>
+			<p>Corse attive per base</p>
+		</div>
+		<a href="/dashboard" class="btn-back">← Dashboard</a>
+	</div>
+
+	<div class="add-form">
+		<h3>Aggiungi corsa</h3>
+		<form method="POST" action="/admin/orari-mezzi/create">
+			<div class="form-row">
+				<select name="vessel_id" required>
+					<option value="" disabled selected>Mezzo</option>
+					{{range .Data.Vessels}}
+					<option value="{{.ID}}">{{.Name}}</option>
+					{{end}}
+				</select>
+				<select name="from_base_id" required>
+					<option value="" disabled selected>Da</option>
+					{{range .Data.Bases}}
+					<option value="{{.ID}}">{{.Name}}</option>
+					{{end}}
+				</select>
+				<select name="to_base_id" required>
+					<option value="" disabled selected>A</option>
+					{{range .Data.Bases}}
+					<option value="{{.ID}}">{{.Name}}</option>
+					{{end}}
+				</select>
+				<input type="time" name="departure_time" required>
+				<input type="time" name="arrival_time" required>
+				<button type="submit" class="btn-add">Aggiungi</button>
+			</div>
+		</form>
+	</div>
+
+	<table>
+		<thead>
+			<tr>
+				<th>Mezzo</th>
+				<th>Da</th>
+				<th>A</th>
+				<th>Partenza</th>
+				<th>Arrivo</th>
+				<th>Dal</th>
+				<th>Al</th>
+				<th>Azioni</th>
+			</tr>
+		</thead>
+		<tbody>
+			{{range .Data.Schedules}}
+			<tr>
+				<td>{{.VesselName}}</td>
+				<td>{{.FromBaseName}}</td>
+				<td>{{.ToBaseName}}</td>
+				<td>{{.DepartureTime}}</td>
+				<td>{{.ArrivalTime}}</td>
+				<td class="actions">
+					<form method="POST" action="/admin/orari-mezzi/delete" style="display:inline">
+						<input type="hidden" name="id" value="{{.ID}}">
+						<button type="submit" class="btn-delete"
+							onclick="return confirm('Eliminare questa corsa?')">Elimina</button>
+					</form>
+				</td>
+			</tr>
+			{{else}}
+			<tr>
+				<td colspan="8" class="empty">Nessuna corsa registrata.</td>
+			</tr>
+			{{end}}
+		</tbody>
+	</table>
+</div>
+{{end}}

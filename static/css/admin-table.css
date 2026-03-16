@@ -141,7 +141,21 @@ tbody tr:hover {
 
 /* edit inline */
 .edit-mode {
-	display: none;
+	display: none !important;
+}
+
+.view-mode {
+	display: inline !important;
+}
+
+tr.editing .view-mode {
+	display: none !important;
+}
+
+tr.editing td input.edit-mode,
+tr.editing td select.edit-mode,
+tr.editing td button.edit-mode {
+	display: inline-block !important;
 }
 
 td input.edit-mode,
