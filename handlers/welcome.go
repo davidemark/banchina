@@ -6,5 +6,5 @@ import (
 )
 
 func WelcomePage(w http.ResponseWriter, r *http.Request) {
-	Render(w, "welcome.html", models.PageData{Title: "Benvenuto"})
+	Render(w, r, "welcome.html", models.PageData{Title: "Benvenuto"})
 }

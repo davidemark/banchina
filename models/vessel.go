@@ -5,10 +5,10 @@ import "banchina/db"
 type VesselType string
 
 const (
-	VesselVeloce       VesselType = "veloce"
-	VesselNave         VesselType = "nave"
-	VesselMiniCrociera VesselType = "mini_crociera"
-	VesselCisterna     VesselType = "nave_cisterna"
+	VesselVeloce       VesselType = "Veloce"
+	VesselNave         VesselType = "Nave"
+	VesselMiniCrociera VesselType = "Mini Crociera"
+	VesselCisterna     VesselType = "Nave Cisterna"
 )
 
 var VesselTypes = []VesselType{

@@ -9,40 +9,45 @@ import (
 )
 
 func main() {
-	// inizializza DB
 	db.Init()
 
-	// crea multiplexer
 	mux := http.NewServeMux()
 
 	// rotte pubbliche
-	mux.HandleFunc("/", handlers.WelcomePage)
 	mux.HandleFunc("/login", handlers.LoginPage)
 	mux.HandleFunc("/login/post", handlers.LoginPost)
 	mux.HandleFunc("/logout", handlers.Logout)
 
 	// rotte protette
-	mux.HandleFunc("/dashboard",
-		middlewares.RequireAdmin(handlers.DashboardPage),
-	)
+	mux.HandleFunc("/dashboard", middlewares.RequireAdmin(handlers.DashboardPage))
 
-	// rotte protette admin
-	mux.HandleFunc("/admin/users",
-		middlewares.RequireAdmin(handlers.UsersPage),
-	)
-	mux.HandleFunc("/admin/mezzi", middlewares.RequireAdmin(handlers.VesselsPage))
+	// users — specifiche prima, poi la base
+	mux.HandleFunc("/admin/users/create", middlewares.RequireAdmin(handlers.UserCreate))
+	mux.HandleFunc("/admin/users/update", middlewares.RequireAdmin(handlers.UserUpdate))
+	mux.HandleFunc("/admin/users/delete", middlewares.RequireAdmin(handlers.UserDelete))
+	mux.HandleFunc("/admin/users", middlewares.RequireAdmin(handlers.UsersPage))
+
+	// mezzi
 	mux.HandleFunc("/admin/mezzi/create", middlewares.RequireAdmin(handlers.VesselCreate))
 	mux.HandleFunc("/admin/mezzi/update", middlewares.RequireAdmin(handlers.VesselUpdate))
 	mux.HandleFunc("/admin/mezzi/delete", middlewares.RequireAdmin(handlers.VesselDelete))
+	mux.HandleFunc("/admin/mezzi", middlewares.RequireAdmin(handlers.VesselsPage))
 
-	mux.HandleFunc("/admin/basi", middlewares.RequireAdmin(handlers.BasesPage))
+	// basi
 	mux.HandleFunc("/admin/basi/create", middlewares.RequireAdmin(handlers.BaseCreate))
 	mux.HandleFunc("/admin/basi/update", middlewares.RequireAdmin(handlers.BaseUpdate))
 	mux.HandleFunc("/admin/basi/delete", middlewares.RequireAdmin(handlers.BaseDelete))
+	mux.HandleFunc("/admin/basi", middlewares.RequireAdmin(handlers.BasesPage))
 
-	mux.Handle("/static/",
-		http.StripPrefix("/static/", http.FileServer(http.Dir("static"))),
-	)
+	mux.HandleFunc("/home", middlewares.RequireAuth(handlers.HomePage))
+	mux.HandleFunc("/password/change", middlewares.RequireAuth(handlers.ChangePasswordPage))
+	mux.HandleFunc("/password/change/post", middlewares.RequireAuth(handlers.ChangePasswordPost))
+
+	// static files
+	mux.Handle("/static/", http.StripPrefix("/static/", http.FileServer(http.Dir("static"))))
+
+	// welcome — per ultima, cattura tutto il resto
+	mux.HandleFunc("/", handlers.WelcomePage)
 
 	log.Println("Server avviato su :8080")
 	http.ListenAndServe(":8080", mux)

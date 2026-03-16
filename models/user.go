@@ -16,7 +16,6 @@ func GetUserByUsername(username string) (*User, error) {
 		SELECT id, username, password_hash, full_name, role, active
 		FROM users WHERE username = ?
 	`, username)
-
 	var u User
 	err := row.Scan(&u.ID, &u.Username, &u.PasswordHash, &u.FullName, &u.Role, &u.Active)
 	if err != nil {
@@ -27,13 +26,12 @@ func GetUserByUsername(username string) (*User, error) {
 
 func GetAllUsers() ([]User, error) {
 	rows, err := db.DB.Query(`
-		SELECT id, username, full_name, role, active FROM users
+		SELECT id, username, full_name, role, active FROM users ORDER BY username
 	`)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-
 	var users []User
 	for rows.Next() {
 		var u User
@@ -44,4 +42,38 @@ func GetAllUsers() ([]User, error) {
 		users = append(users, u)
 	}
 	return users, nil
+}
+
+func CreateUser(username, fullName, role, password string) error {
+	hash, err := HashPassword(password)
+	if err != nil {
+		return err
+	}
+	_, err = db.DB.Exec(`
+		INSERT INTO users (username, password_hash, full_name, role, active)
+		VALUES (?, ?, ?, ?, 1)
+	`, username, hash, fullName, role)
+	return err
+}
+
+func UpdateUser(id int, username, fullName, role string, active bool) error {
+	_, err := db.DB.Exec(`
+		UPDATE users SET username = ?, full_name = ?, role = ?, active = ?
+		WHERE id = ?
+	`, username, fullName, role, active, id)
+	return err
+}
+
+func UpdateUserPassword(id int, password string) error {
+	hash, err := HashPassword(password)
+	if err != nil {
+		return err
+	}
+	_, err = db.DB.Exec(`UPDATE users SET password_hash = ? WHERE id = ?`, hash, id)
+	return err
+}
+
+func DeleteUser(id int) error {
+	_, err := db.DB.Exec(`DELETE FROM users WHERE id = ?`, id)
+	return err
 }

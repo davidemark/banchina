@@ -15,19 +15,17 @@
 
 <body>
 	<header class="site-header">
-		<span class="logo-text">Banchina</span>
+		<a href="{{if .User}}/dashboard{{else}}/{{end}}" class="logo-text">Banchina</a>
 		{{if .User}}
 		<nav class="site-nav">
-			<a href="/admin/users">Utenti</a>
+			<span class="nav-user">{{.User.FullName}}</span>
 			<a href="/logout">Esci</a>
 		</nav>
 		{{end}}
 	</header>
-
 	<div id="content">
 		{{template "content" .}}
 	</div>
-
 </body>
 
 </html>

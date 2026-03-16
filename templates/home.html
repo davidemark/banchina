@@ -1,0 +1,23 @@
+{{block "styles" .}}
+<link rel="stylesheet" href="/static/css/dashboard.css">
+{{end}}
+
+{{define "content"}}
+<div class="dashboard">
+	<div class="dashboard-welcome">
+		<h2>Benvenuto{{if .User}}, {{.User.FullName}}{{end}}</h2>
+		<p>Area personale</p>
+	</div>
+
+	<div class="dashboard-section">
+		<div class="section-label">Il tuo account</div>
+		<div class="card-grid">
+			<a href="/password/change" class="dash-card">
+				<span class="dash-card-icon">🔑</span>
+				<span class="dash-card-label">Cambia password</span>
+				<span class="dash-card-count">Aggiorna le tue credenziali</span>
+			</a>
+		</div>
+	</div>
+</div>
+{{end}}

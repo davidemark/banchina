@@ -12,7 +12,7 @@ func BasesPage(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), 500)
 		return
 	}
-	Render(w, "bases.html", models.PageData{
+	Render(w, r, "bases.html", models.PageData{
 		Title: "Basi",
 		Data:  bases,
 	})

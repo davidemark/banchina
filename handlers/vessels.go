@@ -12,7 +12,7 @@ func VesselsPage(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), 500)
 		return
 	}
-	Render(w, "vessels.html", models.PageData{
+	Render(w, r, "vessels.html", models.PageData{
 		Title: "Mezzi",
 		Data:  vessels,
 	})

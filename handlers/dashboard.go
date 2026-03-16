@@ -21,7 +21,7 @@ func DashboardPage(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), 500)
 		return
 	}
-	Render(w, "dashboard.html", models.PageData{
+	Render(w, r, "dashboard.html", models.PageData{
 		Title: "Dashboard",
 		Data: DashboardData{
 			VesselCount: len(vessels),

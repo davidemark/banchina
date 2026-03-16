@@ -6,7 +6,7 @@ import (
 )
 
 func LoginPage(w http.ResponseWriter, r *http.Request) {
-	Render(w, "login.html", models.PageData{Title: "Login"})
+	Render(w, r, "login.html", models.PageData{Title: "Login"})
 }
 
 func LoginPost(w http.ResponseWriter, r *http.Request) {
@@ -18,9 +18,7 @@ func LoginPost(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/login", http.StatusSeeOther)
 		return
 	}
-
-	err = models.CheckPassword(user.PasswordHash, password)
-	if err != nil {
+	if err := models.CheckPassword(user.PasswordHash, password); err != nil {
 		http.Redirect(w, r, "/login", http.StatusSeeOther)
 		return
 	}
@@ -30,7 +28,12 @@ func LoginPost(w http.ResponseWriter, r *http.Request) {
 		Value: username,
 		Path:  "/",
 	})
-	http.Redirect(w, r, "/dashboard", http.StatusSeeOther)
+
+	if user.Role == "admin" {
+		http.Redirect(w, r, "/dashboard", http.StatusSeeOther)
+	} else {
+		http.Redirect(w, r, "/home", http.StatusSeeOther)
+	}
 }
 
 func Logout(w http.ResponseWriter, r *http.Request) {
