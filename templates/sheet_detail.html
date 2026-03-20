@@ -1,0 +1,108 @@
+{{block "styles" .}}
+<link rel="stylesheet" href="/static/css/admin-table.css">
+<link rel="stylesheet" href="/static/css/sheet.css">
+{{end}}
+
+{{define "content"}}
+<div class="admin-page sheet-page">
+	<div class="admin-header">
+		<div>
+			<h2>{{.Sheet.BaseName}} — {{.Sheet.TypeName}}</h2>
+			<p>{{italianMonthName .Sheet.Month}} {{.Sheet.Year}}</p>
+		</div>
+		<a href="/admin/schede" class="btn-back">← Schede</a>
+	</div>
+
+	<div class="add-form">
+		<h3>Aggiungi corsa</h3>
+		<form method="POST" action="/admin/schede/corse/create">
+			<input type="hidden" name="sheet_id" value="{{.Sheet.ID}}">
+			<div class="form-row">
+				<input type="time" name="arrival_time" placeholder="Arrivo" required>
+				<input type="time" name="departure_time" placeholder="Partenza" required>
+				<select name="default_vessel_id">
+					<option value="">Mezzo (opzionale)</option>
+					{{range .Vessels}}
+					<option value="{{.ID}}">{{.Name}}</option>
+					{{end}}
+				</select>
+				<select name="user_id">
+					<option value="">Ormeggiatore (opzionale)</option>
+					{{range .Users}}
+					<option value="{{.ID}}">{{.FullName}}</option>
+					{{end}}
+				</select>
+			</div>
+			<div class="form-row" style="margin-top:0.75rem">
+				{{range $day := weekdays}}
+				<label class="day-check">
+					<input type="checkbox" name="{{$day.Key}}" value="1" checked>
+					{{$day.Label}}
+				</label>
+				{{end}}
+				<button type="submit" class="btn-add">Aggiungi corsa</button>
+			</div>
+		</form>
+	</div>
+
+	{{if .Crossings}}
+	<div class="sheet-scroll">
+		<table class="sheet-table">
+			<thead>
+				<tr>
+					<th class="col-date">Data</th>
+					{{range .Crossings}}
+					<th class="col-crossing">
+						<div class="crossing-header">
+							<span class="crossing-times">{{.ArrivalTime}}/{{.DepartureTime}}</span>
+							<span class="crossing-vessel">{{.DefaultVesselName}}</span>
+							<span class="crossing-user">{{.UserFullName}}</span>
+						</div>
+						<form method="POST" action="/admin/schede/corse/delete" style="margin-top:4px">
+							<input type="hidden" name="id" value="{{.ID}}">
+							<input type="hidden" name="sheet_id" value="{{.SheetID}}">
+							<button type="submit" class="btn-delete btn-xs"
+								onclick="return confirm('Eliminare questa corsa?')">✕</button>
+						</form>
+					</th>
+					{{end}}
+				</tr>
+			</thead>
+			<tbody>
+				{{range .Rows}}
+				<tr class="{{if isWeekend .Weekday}}weekend{{end}}">
+					<td class="col-date">
+						<span class="day-num">{{.DayNum}}</span>
+						<span class="day-wd">{{.Weekday}}</span>
+					</td>
+					{{range .Cells}}
+					<td class="cell
+            {{if not .IsActive}}cell-inactive
+            {{else if .IsLate}}cell-late
+            {{else if .Entry}}{{if .Entry.Confirmed}}cell-confirmed{{else}}cell-partial{{end}}
+            {{end}}">
+						{{if .IsActive}}
+						{{if .Entry}}
+						<div class="cell-content">
+							<span class="cell-vessel">{{.Entry.VesselName}}</span>
+							<span class="cell-moorings">{{.Entry.Moorings}}x</span>
+							{{if .IsLate}}<span class="cell-late-badge">⚠</span>{{end}}
+							{{if .Entry.Confirmed}}<span class="cell-ok">✓</span>{{end}}
+						</div>
+						{{else}}
+						<span class="cell-empty">—</span>
+						{{end}}
+						{{end}}
+					</td>
+					{{end}}
+				</tr>
+				{{end}}
+			</tbody>
+		</table>
+	</div>
+	{{else}}
+	<p class="empty">Nessuna corsa aggiunta. Usa il form sopra per aggiungere la prima corsa.</p>
+	{{end}}
+
+</div>
+{{end}}

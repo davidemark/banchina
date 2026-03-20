@@ -3,6 +3,7 @@ package handlers
 import (
 	"banchina/middlewares"
 	"banchina/models"
+	"bytes"
 	"html/template"
 	"net/http"
 	"path/filepath"
@@ -33,6 +34,29 @@ var templateFuncs = template.FuncMap{
 		}
 		return *userBaseID == baseID
 	},
+	"italianMonthName": func(m int) string {
+		months := []string{"", "Gennaio", "Febbraio", "Marzo", "Aprile",
+			"Maggio", "Giugno", "Luglio", "Agosto",
+			"Settembre", "Ottobre", "Novembre", "Dicembre"}
+		if m >= 1 && m <= 12 {
+			return months[m]
+		}
+		return ""
+	},
+	"isWeekend": func(wd string) bool {
+		return wd == "Sab" || wd == "Dom"
+	},
+	"weekdays": func() []map[string]string {
+		return []map[string]string{
+			{"Key": "mon", "Label": "Lun"},
+			{"Key": "tue", "Label": "Mar"},
+			{"Key": "wed", "Label": "Mer"},
+			{"Key": "thu", "Label": "Gio"},
+			{"Key": "fri", "Label": "Ven"},
+			{"Key": "sat", "Label": "Sab"},
+			{"Key": "sun", "Label": "Dom"},
+		}
+	},
 }
 
 func Render(w http.ResponseWriter, r *http.Request, tmpl string, pd models.PageData) {
@@ -40,6 +64,8 @@ func Render(w http.ResponseWriter, r *http.Request, tmpl string, pd models.PageD
 		pd.User = u
 	}
 
+	// solo layout + template specifico + partials
+	// NON caricare tutti i templates/*.html con glob
 	files := []string{
 		"templates/layout.html",
 		"templates/" + tmpl,
@@ -52,9 +78,13 @@ func Render(w http.ResponseWriter, r *http.Request, tmpl string, pd models.PageD
 		http.Error(w, err.Error(), 500)
 		return
 	}
-	if err := t.ExecuteTemplate(w, "layout.html", pd); err != nil {
+
+	var buf bytes.Buffer
+	if err := t.ExecuteTemplate(&buf, "layout.html", pd); err != nil {
 		http.Error(w, err.Error(), 500)
+		return
 	}
+	w.Write(buf.Bytes())
 }
 
 func RenderPartial(w http.ResponseWriter, partial string, data any) {
@@ -65,7 +95,33 @@ func RenderPartial(w http.ResponseWriter, partial string, data any) {
 	}
 	name := filepath.Base(partial)
 	name = name[:len(name)-5]
-	if err := t.ExecuteTemplate(w, name, data); err != nil {
+
+	var buf bytes.Buffer
+	if err := t.ExecuteTemplate(&buf, name, data); err != nil {
 		http.Error(w, err.Error(), 500)
+		return
 	}
+	w.Write(buf.Bytes())
+}
+
+func RenderTyped(w http.ResponseWriter, r *http.Request, tmpl string, data any) {
+	files := []string{
+		"templates/layout.html",
+		"templates/" + tmpl,
+	}
+	partials, _ := filepath.Glob("templates/partials/*.html")
+	files = append(files, partials...)
+
+	t, err := template.New("").Funcs(templateFuncs).ParseFiles(files...)
+	if err != nil {
+		http.Error(w, err.Error(), 500)
+		return
+	}
+
+	var buf bytes.Buffer
+	if err := t.ExecuteTemplate(&buf, "layout.html", data); err != nil {
+		http.Error(w, err.Error(), 500)
+		return
+	}
+	w.Write(buf.Bytes())
 }

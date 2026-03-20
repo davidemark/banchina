@@ -30,6 +30,7 @@ func Init() {
 	}
 
 	createTables()
+	seedSheetTypes()
 	createAdmin()
 }
 
@@ -51,32 +52,65 @@ func createTables() {
 		`CREATE TABLE IF NOT EXISTS vessels (
 			id   INTEGER PRIMARY KEY AUTOINCREMENT,
 			name TEXT NOT NULL UNIQUE,
-			type TEXT NOT NULL CHECK(type IN ('Veloce','Nave','Mini Crociera','Nave Cisterna'))
+			type TEXT NOT NULL CHECK(type IN ('veloce','nave','mini_crociera','nave_cisterna'))
 		)`,
-		`CREATE TABLE IF NOT EXISTS shifts (
-			id      INTEGER PRIMARY KEY AUTOINCREMENT,
-			user_id INTEGER NOT NULL REFERENCES users(id),
-			base_id INTEGER NOT NULL REFERENCES bases(id),
-			date    TEXT NOT NULL,
-			slot    TEXT NOT NULL CHECK(slot IN ('Mattina','Pomeriggio','Nave','Ferie')),
-			UNIQUE(user_id, date, slot)
+		`CREATE TABLE IF NOT EXISTS service_sheet_types (
+			id   INTEGER PRIMARY KEY AUTOINCREMENT,
+			name TEXT NOT NULL UNIQUE
 		)`,
-		`CREATE TABLE IF NOT EXISTS vessel_schedules (
-			id             INTEGER PRIMARY KEY AUTOINCREMENT,
-			vessel_id      INTEGER NOT NULL REFERENCES vessels(id),
-			from_base_id   INTEGER NOT NULL REFERENCES bases(id),
-			to_base_id     INTEGER NOT NULL REFERENCES bases(id),
-			departure_time TEXT NOT NULL,
-			arrival_time   TEXT NOT NULL,
-			valid_from     TEXT NOT NULL,
-			valid_until    TEXT,
-			CHECK(from_base_id != to_base_id)
+		`CREATE TABLE IF NOT EXISTS service_sheets (
+			id       INTEGER PRIMARY KEY AUTOINCREMENT,
+			base_id  INTEGER NOT NULL REFERENCES bases(id),
+			type_id  INTEGER NOT NULL REFERENCES service_sheet_types(id),
+			year     INTEGER NOT NULL,
+			month    INTEGER NOT NULL,
+			UNIQUE(base_id, type_id, year, month)
+		)`,
+		`CREATE TABLE IF NOT EXISTS crossings (
+			id                INTEGER PRIMARY KEY AUTOINCREMENT,
+			sheet_id          INTEGER NOT NULL REFERENCES service_sheets(id),
+			arrival_time      TEXT NOT NULL,
+			departure_time    TEXT NOT NULL,
+			default_vessel_id INTEGER REFERENCES vessels(id),
+			user_id           INTEGER REFERENCES users(id),
+			mon BOOLEAN DEFAULT 1,
+			tue BOOLEAN DEFAULT 1,
+			wed BOOLEAN DEFAULT 1,
+			thu BOOLEAN DEFAULT 1,
+			fri BOOLEAN DEFAULT 1,
+			sat BOOLEAN DEFAULT 1,
+			sun BOOLEAN DEFAULT 1,
+			UNIQUE(sheet_id, arrival_time)
+		)`,
+		`CREATE TABLE IF NOT EXISTS crossing_entries (
+			id          INTEGER PRIMARY KEY AUTOINCREMENT,
+			crossing_id INTEGER NOT NULL REFERENCES crossings(id),
+			date        TEXT NOT NULL,
+			vessel_id   INTEGER REFERENCES vessels(id),
+			moorings    INTEGER DEFAULT 0,
+			notes       TEXT,
+			confirmed   BOOLEAN DEFAULT 0,
+			late_flag   BOOLEAN DEFAULT 0,
+			UNIQUE(crossing_id, date)
 		)`,
 	}
 	for _, q := range queries {
 		if _, err := DB.Exec(q); err != nil {
 			log.Fatal(err)
 		}
+	}
+}
+
+func seedSheetTypes() {
+	types := []string{
+		"Mezzi veloci statali",
+		"Mezzi veloci regionali",
+		"Navi cisterna",
+		"Mini crociere",
+		"Navi",
+	}
+	for _, t := range types {
+		DB.Exec(`INSERT OR IGNORE INTO service_sheet_types (name) VALUES (?)`, t)
 	}
 }
 

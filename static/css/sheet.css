@@ -1,0 +1,170 @@
+.sheet-page {
+	max-width: 100%;
+}
+
+.sheet-scroll {
+	overflow-x: auto;
+	margin-top: 1rem;
+}
+
+.sheet-table {
+	border-collapse: collapse;
+	white-space: nowrap;
+	font-size: 0.82rem;
+}
+
+.sheet-table th,
+.sheet-table td {
+	border: 1px solid var(--color-border);
+	padding: 0.3rem 0.5rem;
+	vertical-align: middle;
+}
+
+.col-date {
+	min-width: 70px;
+	background: var(--color-bg);
+	position: sticky;
+	left: 0;
+	z-index: 1;
+}
+
+.col-crossing {
+	min-width: 110px;
+	text-align: center;
+}
+
+.crossing-header {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+
+.crossing-times {
+	font-weight: 500;
+	color: var(--color-primary);
+	font-size: 0.8rem;
+}
+
+.crossing-vessel {
+	color: var(--color-text-muted);
+	font-size: 0.75rem;
+}
+
+.crossing-user {
+	color: var(--color-accent);
+	font-size: 0.75rem;
+}
+
+.day-num {
+	font-weight: 500;
+	color: var(--color-primary);
+	margin-right: 4px;
+}
+
+.day-wd {
+	font-size: 0.75rem;
+	color: var(--color-text-muted);
+}
+
+/* stati cella */
+.cell {
+	text-align: center;
+	min-width: 100px;
+}
+
+.cell-inactive {
+	background: var(--color-bg);
+	color: var(--color-text-light);
+}
+
+.cell-confirmed {
+	background: #f0fdf4;
+}
+
+.cell-partial {
+	background: #fefce8;
+}
+
+.cell-late {
+	background: #fef2f2;
+}
+
+.cell-content {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	justify-content: center;
+	font-size: 0.8rem;
+}
+
+.cell-vessel {
+	font-weight: 500;
+}
+
+.cell-moorings {
+	color: var(--color-text-muted);
+}
+
+.cell-ok {
+	color: #16a34a;
+}
+
+.cell-late-badge {
+	color: var(--color-error);
+}
+
+.cell-empty {
+	color: var(--color-text-light);
+}
+
+.weekend {
+	background: #f8f8f8;
+}
+
+/* form entry */
+.entry-form {
+	display: flex;
+	flex-direction: column;
+	gap: 3px;
+	padding: 2px;
+}
+
+.entry-form input[type="number"] {
+	width: 48px;
+	padding: 2px 4px;
+	font-size: 0.8rem;
+}
+
+.entry-form input[type="text"] {
+	width: 100%;
+	padding: 2px 4px;
+	font-size: 0.8rem;
+}
+
+.entry-form button {
+	padding: 2px 8px;
+	background: var(--color-primary);
+	color: #fff;
+	border: none;
+	border-radius: 4px;
+	cursor: pointer;
+	font-size: 0.8rem;
+}
+
+.sheet-group {
+	margin-bottom: 2.5rem;
+}
+
+.sheet-group-title {
+	font-family: var(--font-display);
+	font-size: 1.1rem;
+	color: var(--color-primary);
+	margin-bottom: 0.75rem;
+	padding-bottom: 0.5rem;
+	border-bottom: 1px solid var(--color-border);
+}
+
+.btn-xs {
+	padding: 0.1rem 0.4rem;
+	font-size: 0.72rem;
+}

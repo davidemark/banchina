@@ -1,0 +1,84 @@
+{{block "styles" .}}
+<link rel="stylesheet" href="/static/css/sheet.css">
+{{end}}
+
+{{define "content"}}
+<div class="admin-page sheet-page">
+	<div class="admin-header">
+		<div>
+			<h2>I miei turni</h2>
+			<p>{{italianMonthName .Data.Month}} {{.Data.Year}}</p>
+		</div>
+		<div class="header-actions">
+			<a href="/turni?year={{.Data.Year}}&month={{prevMonth .Data.Month}}" class="btn-back">← Mese prec.</a>
+			<a href="/turni?year={{.Data.Year}}&month={{nextMonth .Data.Month}}" class="btn-back">Mese succ. →</a>
+		</div>
+	</div>
+
+	{{range .Data.Groups}}
+	<div class="sheet-group">
+		<div class="sheet-group-title">
+			{{.Sheet.BaseName}} — {{.Sheet.TypeName}}
+		</div>
+
+		<div class="sheet-scroll">
+			<table class="sheet-table">
+				<thead>
+					<tr>
+						<th class="col-date">Data</th>
+						{{range .Crossings}}
+						<th class="col-crossing">
+							<div class="crossing-header">
+								<span class="crossing-times">{{.ArrivalTime}}/{{.DepartureTime}}</span>
+								<span class="crossing-vessel">{{.DefaultVesselName}}</span>
+							</div>
+						</th>
+						{{end}}
+					</tr>
+				</thead>
+				<tbody>
+					{{range .Rows}}
+					<tr class="{{if isWeekend .Weekday}}weekend{{end}}">
+						<td class="col-date">
+							<span class="day-num">{{.DayNum}}</span>
+							<span class="day-wd">{{.Weekday}}</span>
+						</td>
+						{{range .Cells}}
+						<td class="cell
+              {{if not .IsActive}}cell-inactive
+              {{else if .IsLate}}cell-late
+              {{else if .Entry}}{{if .Entry.Confirmed}}cell-confirmed{{else}}cell-partial{{end}}
+              {{end}}">
+							{{if .IsActive}}
+							{{if and .Entry .Entry.Confirmed}}
+							<div class="cell-content">
+								<span class="cell-vessel">{{.Entry.VesselName}}</span>
+								<span class="cell-moorings">{{.Entry.Moorings}}x</span>
+								<span class="cell-ok">✓</span>
+							</div>
+							{{else}}
+							<form class="entry-form" hx-post="/turni/entry" hx-target="closest td" hx-swap="innerHTML">
+								<input type="hidden" name="crossing_id" value="{{.CrossingID}}">
+								<input type="hidden" name="date" value="{{.Date}}">
+								<input type="number" name="moorings" min="0"
+									value="{{if .Entry}}{{.Entry.Moorings}}{{else}}1{{end}}" style="width:50px">
+								<input type="text" name="notes" placeholder="Note..."
+									value="{{if .Entry}}{{.Entry.Notes}}{{end}}">
+								<button type="submit" name="confirmed" value="1">✓</button>
+							</form>
+							{{end}}
+							{{end}}
+						</td>
+						{{end}}
+					</tr>
+					{{end}}
+				</tbody>
+			</table>
+		</div>
+	</div>
+	{{else}}
+	<p class="empty">Nessun turno assegnato per questo mese.</p>
+	{{end}}
+
+</div>
+{{end}}
