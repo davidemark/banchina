@@ -1,52 +1,52 @@
 @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600&family=DM+Sans:wght@400;500&display=swap');
 
 :root {
-	/* brand */
-	--color-primary: #1d3557;
-	--color-primary-hover: #2a4a72;
-	--color-accent: #457b9d;
-
-	/* superfici */
-	--color-bg: #f8f9fb;
-	--color-surface: #ffffff;
-	--color-border: #e2e6ea;
-
-	/* testo */
-	--color-text: #1d3557;
-	--color-text-muted: #6b7a8d;
-	--color-text-light: #9aaab8;
-
-	/* feedback */
-	--color-success: #2d6a4f;
-	--color-error: #c1121f;
-	--color-warning: #e76f51;
-
-	/* tipografia */
-	--font-display: 'Playfair Display', Georgia, serif;
-	--font-body: 'DM Sans', system-ui, sans-serif;
-
-	/* geometria */
-	--radius-sm: 6px;
-	--radius-md: 10px;
-	--radius-lg: 14px;
-	--shadow-card: 0 4px 24px rgba(29, 53, 87, 0.07);
+  --color-primary:       #1d3557;
+  --color-primary-hover: #2a4a72;
+  --color-accent:        #457b9d;
+  --color-bg:            #f8f9fb;
+  --color-surface:       #ffffff;
+  --color-border:        #e2e6ea;
+  --color-text:          #1d3557;
+  --color-text-muted:    #6b7a8d;
+  --color-text-light:    #9aaab8;
+  --color-success:       #2d6a4f;
+  --color-error:         #c1121f;
+  --color-warning:       #e76f51;
+  --font-display: 'Playfair Display', Georgia, serif;
+  --font-body:    'DM Sans', system-ui, sans-serif;
+  --radius-sm:  6px;
+  --radius-md:  10px;
+  --radius-lg:  14px;
+  --shadow-card: 0 4px 24px rgba(29, 53, 87, 0.07);
 }
 
-*,
-*::before,
-*::after {
-	box-sizing: border-box;
-	margin: 0;
-	padding: 0;
+[data-theme="dark"] {
+  --color-primary:       #5b8db8;
+  --color-primary-hover: #7aafd4;
+  --color-accent:        #7aafd4;
+  --color-bg:            #1a1a2e;
+  --color-surface:       #16213e;
+  --color-border:        #2a2a4a;
+  --color-text:          #e0e0e0;
+  --color-text-muted:    #9090b0;
+  --color-text-light:    #606080;
+  --color-success:       #4ade80;
+  --color-error:         #f87171;
+  --color-warning:       #fb923c;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
 }
 
 body {
-	font-family: var(--font-body);
-	background: var(--color-bg);
-	color: var(--color-text);
-	line-height: 1.6;
+  font-family: var(--font-body);
+  background: var(--color-bg);
+  color: var(--color-text);
+  line-height: 1.6;
 }
 
-a {
-	color: var(--color-primary);
-}
+a { color: var(--color-primary); }

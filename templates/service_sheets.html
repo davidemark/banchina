@@ -4,86 +4,145 @@
 
 {{define "content"}}
 <div class="admin-page">
-	<div class="admin-header">
-		<div>
-			<h2>Schede di servizio</h2>
-			<p>Gestione mensile per base e tipo</p>
-		</div>
-		<a href="/dashboard" class="btn-back">← Dashboard</a>
-	</div>
+  <div class="admin-header">
+    <div>
+      <h2>Schede di servizio</h2>
+      <p>Gestione mensile per base e tipo</p>
+    </div>
+    <a href="/dashboard" class="btn-back">← Dashboard</a>
+  </div>
 
-	<div class="add-form">
-		<h3>Crea nuova scheda</h3>
-		<form method="POST" action="/admin/schede/create">
-			<div class="form-row">
-				<select name="base_id" required>
-					<option value="" disabled selected>Base</option>
-					{{range .Data.Bases}}
-					<option value="{{.ID}}">{{.Name}}</option>
-					{{end}}
-				</select>
-				<select name="type_id" required>
-					<option value="" disabled selected>Tipo</option>
-					{{range .Data.SheetTypes}}
-					<option value="{{.ID}}">{{.Name}}</option>
-					{{end}}
-				</select>
-				<select name="year" required>
-					{{range .Data.Years}}
-					<option value="{{.}}">{{.}}</option>
-					{{end}}
-				</select>
-				<select name="month" required>
-					<option value="1">Gennaio</option>
-					<option value="2">Febbraio</option>
-					<option value="3">Marzo</option>
-					<option value="4">Aprile</option>
-					<option value="5">Maggio</option>
-					<option value="6">Giugno</option>
-					<option value="7">Luglio</option>
-					<option value="8">Agosto</option>
-					<option value="9">Settembre</option>
-					<option value="10">Ottobre</option>
-					<option value="11">Novembre</option>
-					<option value="12">Dicembre</option>
-				</select>
-				<button type="submit" class="btn-add">Crea</button>
-			</div>
-		</form>
-	</div>
+  <div class="add-form">
+    <h3>Crea nuova scheda</h3>
+    <form method="POST" action="/admin/schede/create">
+      <div class="form-row">
+        <select name="base_id" required>
+          <option value="" disabled selected>Base</option>
+          {{range .Data.Bases}}
+          <option value="{{.ID}}">{{.Name}}</option>
+          {{end}}
+        </select>
+        <select name="type_id" required>
+          <option value="" disabled selected>Tipo</option>
+          {{range .Data.SheetTypes}}
+          <option value="{{.ID}}">{{.Name}}</option>
+          {{end}}
+        </select>
+        <select name="year" required>
+          {{range .Data.Years}}
+          <option value="{{.}}">{{.}}</option>
+          {{end}}
+        </select>
+        <select name="month" required>
+          <option value="1">Gennaio</option>
+          <option value="2">Febbraio</option>
+          <option value="3">Marzo</option>
+          <option value="4">Aprile</option>
+          <option value="5">Maggio</option>
+          <option value="6">Giugno</option>
+          <option value="7">Luglio</option>
+          <option value="8">Agosto</option>
+          <option value="9">Settembre</option>
+          <option value="10">Ottobre</option>
+          <option value="11">Novembre</option>
+          <option value="12">Dicembre</option>
+        </select>
+        <button type="submit" class="btn-add">Crea</button>
+      </div>
+    </form>
+  </div>
 
-	<table>
-		<thead>
-			<tr>
-				<th>Base</th>
-				<th>Tipo</th>
-				<th>Periodo</th>
-				<th>Azioni</th>
-			</tr>
-		</thead>
-		<tbody>
-			{{range .Data.Sheets}}
-			<tr>
-				<td>{{.BaseName}}</td>
-				<td>{{.TypeName}}</td>
-				<td>{{italianMonthName .Month}} {{.Year}}</td>
-				<td class="actions">
-					<a href="/admin/schede/dettaglio?id={{.ID}}" class="btn-edit" style="text-decoration:none">Apri</a>
-					<form method="POST" action="/admin/schede/delete" style="display:inline">
-						<input type="hidden" name="id" value="{{.ID}}">
-						<button type="submit" class="btn-delete"
-							onclick="return confirm('Eliminare questa scheda e tutte le corse?')">
-							Elimina
-						</button>
-					</form>
-				</td>
-			</tr>
-			{{else}}
-			<tr>
-				<td colspan="4" class="empty">Nessuna scheda creata.</td>
-			</tr>
-			{{end}}
-		</tbody>
-	</table>
+  <div class="sheets-filter-section">
+    <div class="sheets-filter-header">
+      <span class="sheets-filter-label">Filtra schede</span>
+      <button class="btn-filter-reset" onclick="resetFilters()">Azzera filtri</button>
+    </div>
+    <div class="sheets-filter-body">
+      <div class="filter-group">
+        <label>Base</label>
+        <select id="filter-base" onchange="filterSheets()">
+          <option value="">Tutte</option>
+          {{range .Data.Bases}}
+          <option value="{{.Name}}">{{.Name}}</option>
+          {{end}}
+        </select>
+      </div>
+      <div class="filter-group">
+        <label>Tipo</label>
+        <select id="filter-type" onchange="filterSheets()">
+          <option value="">Tutti</option>
+          {{range .Data.SheetTypes}}
+          <option value="{{.Name}}">{{.Name}}</option>
+          {{end}}
+        </select>
+      </div>
+      <div class="filter-group">
+        <label>Anno</label>
+        <select id="filter-year" onchange="filterSheets()">
+          <option value="">Tutti</option>
+          {{range .Data.Years}}
+          <option value="{{.}}">{{.}}</option>
+          {{end}}
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Base</th>
+        <th>Tipo</th>
+        <th>Periodo</th>
+        <th>Azioni</th>
+      </tr>
+    </thead>
+    <tbody id="sheets-tbody">
+      {{range .Data.Sheets}}
+      <tr class="sheet-row"
+          data-base="{{.BaseName}}"
+          data-type="{{.TypeName}}"
+          data-year="{{.Year}}">
+        <td>{{.BaseName}}</td>
+        <td>{{.TypeName}}</td>
+        <td>{{italianMonthName .Month}} {{.Year}}</td>
+        <td class="actions">
+          <a href="/admin/schede/dettaglio?id={{.ID}}" class="btn-edit"
+            style="text-decoration:none">Apri</a>
+          <form method="POST" action="/admin/schede/delete" style="display:inline">
+            <input type="hidden" name="id" value="{{.ID}}">
+            <button type="submit" class="btn-delete"
+              onclick="return confirm('Eliminare questa scheda e tutte le corse?')">
+              Elimina
+            </button>
+          </form>
+        </td>
+      </tr>
+      {{else}}
+      <tr><td colspan="4" class="empty">Nessuna scheda creata.</td></tr>
+      {{end}}
+    </tbody>
+  </table>
 </div>
+
+<script>
+function filterSheets() {
+  const base = document.getElementById('filter-base').value;
+  const type = document.getElementById('filter-type').value;
+  const year = document.getElementById('filter-year').value;
+  document.querySelectorAll('.sheet-row').forEach(row => {
+    const matchBase = !base || row.dataset.base === base;
+    const matchType = !type || row.dataset.type === type;
+    const matchYear = !year || row.dataset.year === year;
+    row.style.display = (matchBase && matchType && matchYear) ? '' : 'none';
+  });
+}
+
+function resetFilters() {
+  document.getElementById('filter-base').value = '';
+  document.getElementById('filter-type').value = '';
+  document.getElementById('filter-year').value = '';
+  filterSheets();
+}
+</script>
 {{end}}

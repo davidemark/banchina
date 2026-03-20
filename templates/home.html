@@ -1,28 +1,78 @@
 {{block "styles" .}}
-<link rel="stylesheet" href="/static/css/dashboard.css">
+<link rel="stylesheet" href="/static/css/sheet.css">
 {{end}}
 
 {{define "content"}}
-<div class="dashboard">
-	<div class="dashboard-welcome">
-		<h2>Benvenuto{{if .User}}, {{.User.FullName}}{{end}}</h2>
-		<p>Area personale</p>
-	</div>
+<div class="admin-page sheet-page">
+  <div class="admin-header">
+    <div>
+      <h2>Bentornato{{if .User}}, {{.User.FullName}}{{end}}</h2>
+      <p>I tuoi turni di {{italianMonthName .Data.Month}} {{.Data.Year}}</p>
+    </div>
+  </div>
 
-	<div class="dashboard-section">
-		<div class="section-label">Il tuo account</div>
-		<div class="card-grid">
-			<a href="/password/change" class="dash-card">
-				<span class="dash-card-icon">🔑</span>
-				<span class="dash-card-label">Cambia password</span>
-				<span class="dash-card-count">Aggiorna le tue credenziali</span>
-			</a>
-			<a href="/turni" class="dash-card">
-				<span class="dash-card-icon">📅</span>
-				<span class="dash-card-label">I miei turni</span>
-				<span class="dash-card-count">Visualizza il tuo calendario</span>
-			</a>
-		</div>
-	</div>
+  {{range .Data.Groups}}
+  <div class="sheet-group">
+    <div class="sheet-group-title">
+      {{.Sheet.BaseName}} — {{.Sheet.TypeName}}
+    </div>
+    <div class="sheet-scroll">
+      <table class="sheet-table">
+        <thead>
+          <tr>
+            <th class="col-date">Data</th>
+            {{range .Crossings}}
+            <th class="col-crossing">
+              <div class="crossing-header">
+                <span class="crossing-times">{{.ArrivalTime}}/{{.DepartureTime}}</span>
+              </div>
+            </th>
+            {{end}}
+          </tr>
+        </thead>
+        <tbody>
+          {{range .Rows}}
+          <tr class="{{if isWeekend .Weekday}}weekend{{end}}">
+            <td class="col-date">
+              <span class="day-num">{{.DayNum}}</span>
+              <span class="day-wd">{{.Weekday}}</span>
+            </td>
+            {{range .Cells}}
+            <td class="cell
+              {{if not .IsActive}}cell-inactive
+              {{else if .IsLate}}cell-late
+              {{else if .Entry}}{{if .Entry.Confirmed}}cell-confirmed{{else}}cell-partial{{end}}
+              {{else}}cell-empty-active{{end}}">
+              {{if .IsActive}}
+                <div class="cell-content">
+                  <div class="cell-vessel-user">
+                    <span class="cell-vessel">{{if .Entry}}{{.Entry.VesselName}}{{else}}{{.DefaultVesselName}}{{end}}</span>
+                    <span class="cell-user">{{.UserFullName}}</span>
+                  </div>
+                  <div class="cell-status">
+                    {{if .Entry}}
+                      {{if .Entry.Confirmed}}<span class="cell-ok">✓</span><span class="cell-moorings">{{.Entry.Moorings}}x</span>
+                      {{else if .IsLate}}<span class="cell-late-badge">⚠</span>
+                      {{else}}<span class="cell-pending">…</span>{{end}}
+                    {{else}}
+                      {{if .IsLate}}<span class="cell-late-badge">⚠</span>
+                      {{else}}<span class="cell-pending">—</span>{{end}}
+                    {{end}}
+                  </div>
+                </div>
+              {{end}}
+            </td>
+            {{end}}
+          </tr>
+          {{end}}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {{else}}
+  <div class="empty" style="padding:3rem;text-align:center">
+    Nessun turno assegnato per {{italianMonthName .Data.Month}} {{.Data.Year}}.
+  </div>
+  {{end}}
 </div>
 {{end}}

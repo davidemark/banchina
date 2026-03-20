@@ -16,12 +16,9 @@ func Init() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	err = DB.Ping()
-	if err != nil {
+	if err = DB.Ping(); err != nil {
 		log.Fatal(err)
 	}
-
-	// Split PRAGMAs into separate Exec calls
 	if _, err = DB.Exec(`PRAGMA journal_mode=WAL;`); err != nil {
 		log.Fatal(err)
 	}
@@ -41,29 +38,28 @@ func createTables() {
 			name TEXT NOT NULL UNIQUE
 		)`,
 		`CREATE TABLE IF NOT EXISTS users (
-			id              INTEGER PRIMARY KEY AUTOINCREMENT,
-			username        TEXT NOT NULL UNIQUE,
-			password_hash   TEXT NOT NULL,
-			full_name       TEXT,
-			role            TEXT NOT NULL,
-			active          BOOLEAN DEFAULT 1,
-			default_base_id INTEGER REFERENCES bases(id)
+			id            INTEGER PRIMARY KEY AUTOINCREMENT,
+			username      TEXT NOT NULL UNIQUE,
+			password_hash TEXT NOT NULL,
+			full_name     TEXT,
+			role          TEXT NOT NULL,
+			active        BOOLEAN DEFAULT 1
 		)`,
 		`CREATE TABLE IF NOT EXISTS vessels (
 			id   INTEGER PRIMARY KEY AUTOINCREMENT,
 			name TEXT NOT NULL UNIQUE,
-			type TEXT NOT NULL CHECK(type IN ('veloce','nave','mini_crociera','nave_cisterna'))
+			type TEXT NOT NULL CHECK(type IN ('Veloce','Nave','Mini Crociera','Nave Cisterna'))
 		)`,
 		`CREATE TABLE IF NOT EXISTS service_sheet_types (
 			id   INTEGER PRIMARY KEY AUTOINCREMENT,
 			name TEXT NOT NULL UNIQUE
 		)`,
 		`CREATE TABLE IF NOT EXISTS service_sheets (
-			id       INTEGER PRIMARY KEY AUTOINCREMENT,
-			base_id  INTEGER NOT NULL REFERENCES bases(id),
-			type_id  INTEGER NOT NULL REFERENCES service_sheet_types(id),
-			year     INTEGER NOT NULL,
-			month    INTEGER NOT NULL,
+			id      INTEGER PRIMARY KEY AUTOINCREMENT,
+			base_id INTEGER NOT NULL REFERENCES bases(id),
+			type_id INTEGER NOT NULL REFERENCES service_sheet_types(id),
+			year    INTEGER NOT NULL,
+			month   INTEGER NOT NULL,
 			UNIQUE(base_id, type_id, year, month)
 		)`,
 		`CREATE TABLE IF NOT EXISTS crossings (
@@ -87,9 +83,11 @@ func createTables() {
 			crossing_id INTEGER NOT NULL REFERENCES crossings(id),
 			date        TEXT NOT NULL,
 			vessel_id   INTEGER REFERENCES vessels(id),
+			user_id     INTEGER REFERENCES users(id),
 			moorings    INTEGER DEFAULT 0,
 			notes       TEXT,
 			confirmed   BOOLEAN DEFAULT 0,
+			confirmed_at TEXT,
 			late_flag   BOOLEAN DEFAULT 0,
 			UNIQUE(crossing_id, date)
 		)`,
@@ -137,5 +135,5 @@ func createAdmin() {
 		log.Fatal(err)
 	}
 
-	log.Println("Admin creato automaticamente — username: admin / password: admin")
+	log.Println("Admin creato — username: admin / password: admin")
 }

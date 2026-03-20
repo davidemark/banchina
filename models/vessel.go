@@ -64,3 +64,22 @@ func DeleteVessel(id int) error {
 	_, err := db.DB.Exec(`DELETE FROM vessels WHERE id = ?`, id)
 	return err
 }
+
+func GetVesselsByType(vesselType string) ([]Vessel, error) {
+	rows, err := db.DB.Query(`
+		SELECT id, name, type FROM vessels WHERE type = ? ORDER BY name
+	`, vesselType)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var vessels []Vessel
+	for rows.Next() {
+		var v Vessel
+		if err := rows.Scan(&v.ID, &v.Name, &v.Type); err != nil {
+			return nil, err
+		}
+		vessels = append(vessels, v)
+	}
+	return vessels, nil
+}

@@ -4,10 +4,57 @@ import (
 	"banchina/middlewares"
 	"banchina/models"
 	"net/http"
+	"time"
 )
 
 func HomePage(w http.ResponseWriter, r *http.Request) {
-	Render(w, r, "home.html", models.PageData{Title: "Home"})
+	u, ok := r.Context().Value(middlewares.UserKey).(*models.User)
+	if !ok {
+		http.Redirect(w, r, "/login", http.StatusSeeOther)
+		return
+	}
+
+	now := time.Now()
+	year, month := now.Year(), int(now.Month())
+
+	crossings, _ := models.GetCrossingsByUser(u.ID, year, month)
+
+	sheetIDs := map[int]bool{}
+	for _, c := range crossings {
+		sheetIDs[c.SheetID] = true
+	}
+
+	type userSheetGroup struct {
+		Sheet     *models.ServiceSheet
+		Crossings []models.Crossing
+		Rows      []models.SheetRow
+	}
+	var groups []userSheetGroup
+
+	for sheetID := range sheetIDs {
+		sheet, err := models.GetSheetByID(sheetID)
+		if err != nil {
+			continue
+		}
+		var sheetCrossings []models.Crossing
+		for _, c := range crossings {
+			if c.SheetID == sheetID {
+				sheetCrossings = append(sheetCrossings, c)
+			}
+		}
+		entries, _ := models.GetEntriesForSheet(sheetID)
+		rows := models.BuildSheetRows(sheet, sheetCrossings, entries)
+		groups = append(groups, userSheetGroup{sheet, sheetCrossings, rows})
+	}
+
+	Render(w, r, "home.html", models.PageData{
+		Title: "Home",
+		Data: struct {
+			Year   int
+			Month  int
+			Groups interface{}
+		}{year, month, groups},
+	})
 }
 
 func ChangePasswordPage(w http.ResponseWriter, r *http.Request) {

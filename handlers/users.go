@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"banchina/db"
 	"banchina/middlewares"
 	"banchina/models"
 	"net/http"
@@ -13,17 +14,9 @@ func UsersPage(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), 500)
 		return
 	}
-	bases, err := models.GetAllBases()
-	if err != nil {
-		http.Error(w, err.Error(), 500)
-		return
-	}
 	Render(w, r, "users.html", models.PageData{
 		Title: "Utenti",
-		Data: struct {
-			Users []models.User
-			Bases []models.Base
-		}{users, bases},
+		Data:  users,
 	})
 }
 
@@ -37,15 +30,7 @@ func UserCreate(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "campi obbligatori mancanti", 400)
 		return
 	}
-
-	var defaultBaseID *int
-	if v := r.FormValue("default_base_id"); v != "" {
-		if n, err := strconv.Atoi(v); err == nil {
-			defaultBaseID = &n
-		}
-	}
-
-	if err := models.CreateUser(username, fullName, role, password, defaultBaseID); err != nil {
+	if err := models.CreateUser(username, fullName, role, password); err != nil {
 		http.Error(w, err.Error(), 500)
 		return
 	}
@@ -63,14 +48,7 @@ func UserUpdate(w http.ResponseWriter, r *http.Request) {
 	role := r.FormValue("role")
 	active := r.FormValue("active") == "1"
 
-	var defaultBaseID *int
-	if v := r.FormValue("default_base_id"); v != "" {
-		if n, err := strconv.Atoi(v); err == nil {
-			defaultBaseID = &n
-		}
-	}
-
-	if err := models.UpdateUser(id, username, fullName, role, active, defaultBaseID); err != nil {
+	if err := models.UpdateUser(id, username, fullName, role, active); err != nil {
 		http.Error(w, err.Error(), 500)
 		return
 	}
@@ -89,14 +67,29 @@ func UserDelete(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "id non valido", 400)
 		return
 	}
-
-	// impedisci di eliminare se stesso
 	if u := currentUser(r); u != nil && u.ID == id {
 		http.Error(w, "non puoi eliminare il tuo account", 400)
 		return
 	}
-
 	if err := models.DeleteUser(id); err != nil {
+		http.Error(w, err.Error(), 500)
+		return
+	}
+	renderUserTable(w, r)
+}
+
+func UserResetPassword(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.Atoi(r.FormValue("id"))
+	if err != nil {
+		http.Error(w, "id non valido", 400)
+		return
+	}
+	var username string
+	if err := db.DB.QueryRow(`SELECT username FROM users WHERE id = ?`, id).Scan(&username); err != nil {
+		http.Error(w, err.Error(), 500)
+		return
+	}
+	if err := models.UpdateUserPassword(id, username); err != nil {
 		http.Error(w, err.Error(), 500)
 		return
 	}
@@ -109,18 +102,9 @@ func renderUserTable(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), 500)
 		return
 	}
-	bases, err := models.GetAllBases()
-	if err != nil {
-		http.Error(w, err.Error(), 500)
-		return
-	}
-	RenderPartial(w, "partials/user_table.html", struct {
-		Users []models.User
-		Bases []models.Base
-	}{users, bases})
+	RenderPartial(w, "partials/user_table.html", users)
 }
 
-// currentUser legge l'utente loggato dal context
 func currentUser(r *http.Request) *models.User {
 	if u, ok := r.Context().Value(middlewares.UserKey).(*models.User); ok {
 		return u

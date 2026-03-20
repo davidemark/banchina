@@ -69,8 +69,10 @@
   color: var(--color-text-muted);
 }
 
-.weekend .col-date { background: #f5f5f0; }
+.weekend .col-date { background: var(--color-bg); opacity: 0.85; }
 .weekend td        { background: #fafaf7; }
+
+[data-theme="dark"] .weekend td { background: #1e1e35; }
 
 /* stati cella */
 .cell {
@@ -82,11 +84,15 @@
 .cell[onclick]       { cursor: pointer; }
 .cell[onclick]:hover { filter: brightness(0.95); }
 
-.cell-inactive    { background: var(--color-bg) !important; cursor: default !important; }
-.cell-confirmed   { background: #f0fdf4; }
-.cell-partial     { background: #fefce8; }
-.cell-late        { background: #fef2f2; }
-.cell-empty-active{ background: var(--color-surface); }
+.cell-inactive     { background: var(--color-bg) !important; cursor: default !important; }
+.cell-confirmed    { background: #f0fdf4; }
+.cell-partial      { background: #fefce8; }
+.cell-late         { background: #fef2f2; }
+.cell-empty-active { background: var(--color-surface); }
+
+[data-theme="dark"] .cell-confirmed { background: #14532d33; }
+[data-theme="dark"] .cell-partial   { background: #71350033; }
+[data-theme="dark"] .cell-late      { background: #7f1d1d33; }
 
 .cell-content {
   display: flex;
@@ -101,23 +107,11 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
+  gap: 1px;
 }
 
-.cell-vessel {
-  font-weight: 500;
-  color: var(--color-text);
-  font-size: 0.82rem;
-}
-
-.cell-sep {
-  display: none;
-}
-
-.cell-user {
-  font-size: 0.72rem;
-  color: var(--color-accent);
-}
+.cell-vessel  { font-weight: 500; color: var(--color-text); }
+.cell-user    { font-size: 0.72rem; color: var(--color-accent); }
 
 .cell-status {
   display: flex;
@@ -132,14 +126,12 @@
 .cell-pending    { color: var(--color-text-muted); font-size: 0.85rem; }
 .cell-empty      { color: var(--color-text-light); }
 
-/* bottone elimina corsa */
 .btn-xs {
   padding: 0.1rem 0.45rem;
   font-size: 0.72rem;
   line-height: 1.4;
 }
 
-/* checkbox giorni settimana */
 .day-check {
   display: inline-flex;
   align-items: center;
@@ -157,7 +149,6 @@
 .day-check:hover { border-color: var(--color-accent); }
 .day-check input { margin: 0; accent-color: var(--color-primary); }
 
-/* gruppi scheda (vista utente) */
 .sheet-group { margin-bottom: 3rem; }
 
 .sheet-group-title {
@@ -176,7 +167,7 @@
   left: 0;
   width: 100%;
   height: 100%;
-  background: rgba(0, 0, 0, 0.55);
+  background: rgba(0, 0, 0, 0.5);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -202,7 +193,7 @@
 
 .modal-header h3 {
   font-family: var(--font-display);
-  font-size: 1.1rem;
+  font-size: 1.05rem;
   color: var(--color-primary);
   margin: 0;
 }
@@ -276,12 +267,35 @@
   margin-bottom: 1rem;
 }
 
+.modal-confirmed-at {
+  font-size: 0.82rem;
+  color: var(--color-text-muted);
+  display: block;
+  margin-bottom: 0.75rem;
+}
+
 .modal-actions {
   display: flex;
-  gap: 0.75rem;
+  gap: 0.6rem;
   justify-content: flex-end;
   margin-top: 1.25rem;
+  flex-wrap: wrap;
 }
+
+/* bottone Salva admin — stile intermedio */
+.btn-edit-plain {
+  padding: 0.5rem 1rem;
+  background: transparent;
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-sm);
+  font-size: 0.9rem;
+  font-family: var(--font-body);
+  color: var(--color-accent);
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+
+.btn-edit-plain:hover { opacity: 0.75; }
 
 .confirmed-badge {
   display: inline-block;
