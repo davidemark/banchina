@@ -1,56 +1,73 @@
 {{define "user_table"}}
 <table id="user-table">
-	<thead>
-		<tr>
-			<th>Username</th>
-			<th>Nome completo</th>
-			<th>Ruolo</th>
-			<th>Attivo</th>
-			<th>Azioni</th>
-		</tr>
-	</thead>
-	<tbody>
-		{{range .}}
-		<tr id="user-row-{{.ID}}">
-			<td>
-				<span class="view-mode">{{.Username}}</span>
-				<input class="edit-mode" type="text" name="username" value="{{.Username}}">
-			</td>
-			<td>
-				<span class="view-mode">{{.FullName}}</span>
-				<input class="edit-mode" type="text" name="full_name" value="{{.FullName}}">
-			</td>
-			<td>
-				<span class="view-mode">{{.Role}}</span>
-				<select class="edit-mode" name="role">
-					<option value="admin" {{if eq .Role "admin" }}selected{{end}}>Admin</option>
-					<option value="user" {{if eq .Role "user" }}selected{{end}}>User</option>
-				</select>
-			</td>
-			<td>
-				<span class="view-mode">{{if .Active}}✓{{else}}✗{{end}}</span>
-				<select class="edit-mode" name="active">
-					<option value="1" {{if .Active}}selected{{end}}>Attivo</option>
-					<option value="0" {{if not .Active}}selected{{end}}>Disattivo</option>
-				</select>
-			</td>
-			<td class="actions">
-				<button class="view-mode btn-edit" data-id="{{.ID}}" data-type="user"
-					onclick="startEdit(this)">Modifica</button>
-				<button class="view-mode btn-delete" hx-post="/admin/users/delete" hx-vals='{"id": "{{.ID}}"}'
-					hx-target="#user-table" hx-swap="outerHTML" hx-confirm="Eliminare {{.Username}}?">Elimina</button>
-				<button class="edit-mode btn-save" hx-post="/admin/users/update"
-					hx-include="#user-row-{{.ID}} input, #user-row-{{.ID}} select" hx-vals='{"id": "{{.ID}}"}'
-					hx-target="#user-table" hx-swap="outerHTML">Salva</button>
-				<button class="edit-mode btn-cancel" data-id="{{.ID}}" data-type="user"
-					onclick="cancelEdit(this)">Annulla</button>
-			</td>
-		</tr>
-		{{else}}
-		<tr>
-			<td colspan="5" class="empty">Nessun utente registrato.</td>
-		</tr>
-		{{end}}
-	</tbody>
+  <thead>
+    <tr>
+      <th>Username</th>
+      <th>Nome completo</th>
+      <th>Ruolo</th>
+      <th>Attivo</th>
+      <th>Azioni</th>
+    </tr>
+  </thead>
+  <tbody>
+    {{range .}}
+    <tr id="user-row-{{.ID}}">
+      <td>
+        <span class="view-mode">{{.Username}}</span>
+        <input class="edit-mode" type="text" name="username" value="{{.Username}}">
+      </td>
+      <td>
+        <span class="view-mode">{{.FullName}}</span>
+        <input class="edit-mode" type="text" name="full_name" value="{{.FullName}}">
+      </td>
+      <td>
+        <span class="view-mode">{{.Role}}</span>
+        <select class="edit-mode" name="role">
+          <option value="admin" {{if eq .Role "admin"}}selected{{end}}>Admin</option>
+          <option value="user"  {{if eq .Role "user"}}selected{{end}}>User</option>
+        </select>
+      </td>
+      <td>
+        <span class="view-mode">{{if .Active}}✓{{else}}✗{{end}}</span>
+        <select class="edit-mode" name="active">
+          <option value="1" {{if .Active}}selected{{end}}>Attivo</option>
+          <option value="0" {{if not .Active}}selected{{end}}>Disattivo</option>
+        </select>
+      </td>
+      <td class="actions">
+        <button class="view-mode btn-cancel"
+          hx-post="/admin/users/reset-password"
+          hx-vals='{"id": "{{.ID}}"}'
+          hx-target="#user-table"
+          hx-swap="outerHTML"
+          hx-confirm="Reset password per {{.Username}}? La nuova password sarà il suo username.">
+          Reset pwd
+        </button>
+        <button class="view-mode btn-edit"
+          data-id="{{.ID}}" data-type="user"
+          onclick="startEdit(this)">Modifica</button>
+        <button class="view-mode btn-delete"
+          hx-post="/admin/users/delete"
+          hx-vals='{"id": "{{.ID}}"}'
+          hx-target="#user-table"
+          hx-swap="outerHTML"
+          hx-confirm="Eliminare {{.Username}}?">Elimina</button>
+        <button class="edit-mode btn-save"
+          hx-post="/admin/users/update"
+          hx-include="#user-row-{{.ID}} input, #user-row-{{.ID}} select"
+          hx-vals='{"id": "{{.ID}}"}'
+          hx-target="#user-table"
+          hx-swap="outerHTML">Salva</button>
+        <button class="edit-mode btn-cancel"
+          data-id="{{.ID}}" data-type="user"
+          onclick="cancelEdit(this)">Annulla</button>
+      </td>
+    </tr>
+    {{else}}
+    <tr>
+      <td colspan="5" class="empty">Nessun utente registrato.</td>
+    </tr>
+    {{end}}
+  </tbody>
 </table>
 {{end}}

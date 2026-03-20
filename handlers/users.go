@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"banchina/db"
 	"banchina/middlewares"
 	"banchina/models"
 	"net/http"
@@ -51,8 +52,6 @@ func UserUpdate(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), 500)
 		return
 	}
-
-	// aggiorna password solo se fornita
 	if pw := r.FormValue("password"); pw != "" {
 		if err := models.UpdateUserPassword(id, pw); err != nil {
 			http.Error(w, err.Error(), 500)
@@ -68,14 +67,29 @@ func UserDelete(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "id non valido", 400)
 		return
 	}
-
-	// impedisci di eliminare se stesso
 	if u := currentUser(r); u != nil && u.ID == id {
 		http.Error(w, "non puoi eliminare il tuo account", 400)
 		return
 	}
-
 	if err := models.DeleteUser(id); err != nil {
+		http.Error(w, err.Error(), 500)
+		return
+	}
+	renderUserTable(w, r)
+}
+
+func UserResetPassword(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.Atoi(r.FormValue("id"))
+	if err != nil {
+		http.Error(w, "id non valido", 400)
+		return
+	}
+	var username string
+	if err := db.DB.QueryRow(`SELECT username FROM users WHERE id = ?`, id).Scan(&username); err != nil {
+		http.Error(w, err.Error(), 500)
+		return
+	}
+	if err := models.UpdateUserPassword(id, username); err != nil {
 		http.Error(w, err.Error(), 500)
 		return
 	}
@@ -91,7 +105,6 @@ func renderUserTable(w http.ResponseWriter, r *http.Request) {
 	RenderPartial(w, "partials/user_table.html", users)
 }
 
-// currentUser legge l'utente loggato dal context
 func currentUser(r *http.Request) *models.User {
 	if u, ok := r.Context().Value(middlewares.UserKey).(*models.User); ok {
 		return u

@@ -26,7 +26,8 @@ func GetUserByUsername(username string) (*User, error) {
 
 func GetAllUsers() ([]User, error) {
 	rows, err := db.DB.Query(`
-		SELECT id, username, full_name, role, active FROM users ORDER BY username
+		SELECT id, username, full_name, role, active
+		FROM users ORDER BY username
 	`)
 	if err != nil {
 		return nil, err
@@ -35,8 +36,7 @@ func GetAllUsers() ([]User, error) {
 	var users []User
 	for rows.Next() {
 		var u User
-		err := rows.Scan(&u.ID, &u.Username, &u.FullName, &u.Role, &u.Active)
-		if err != nil {
+		if err := rows.Scan(&u.ID, &u.Username, &u.FullName, &u.Role, &u.Active); err != nil {
 			return nil, err
 		}
 		users = append(users, u)

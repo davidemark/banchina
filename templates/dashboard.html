@@ -4,53 +4,51 @@
 
 {{define "content"}}
 <div class="dashboard">
+  <div class="dashboard-welcome">
+    <h2>Benvenuto{{if .User}}, {{.User.FullName}}{{end}}</h2>
+    <p>Pannello di controllo — Gestione Ormeggiatori</p>
+  </div>
 
-	<div class="dashboard-welcome">
-		<h2>Benvenuto</h2>
-		<p>Pannello di controllo — Gestione Ormeggiatori</p>
-	</div>
+  <div class="dashboard-section">
+    <div class="section-label">Operativo</div>
+    <div class="card-grid">
+      <a href="/admin/schede" class="dash-card">
+        <span class="dash-card-icon">📋</span>
+        <span class="dash-card-label">Schede di servizio</span>
+        <span class="dash-card-count">Turni e corse</span>
+      </a>
+	  <a href="/admin/statistiche" class="dash-card">
+        <span class="dash-card-icon">📊</span>
+        <span class="dash-card-label">Statistiche</span>
+        <span class="dash-card-count">Ormeggi per utente e base</span>
+      </a>
+    </div>
+  </div>
 
-	<div class="dashboard-section">
-		<div class="section-label">Operativo</div>
-		<div class="card-grid">
-			<a href="/turni" class="dash-card">
-				<span class="dash-card-icon">📅</span>
-				<span class="dash-card-label">Turni</span>
-				<span class="dash-card-count">Calendario ormeggiatori</span>
-			</a>
-			<a href="/movimenti" class="dash-card">
-				<span class="dash-card-icon">🚢</span>
-				<span class="dash-card-label">Movimenti</span>
-				<span class="dash-card-count">Arrivi e partenze</span>
-			</a>
-		</div>
-	</div>
-
-	<div class="dashboard-section">
-		<div class="section-label">Amministrazione</div>
-		<div class="card-grid">
-			<a href="/admin/basi" class="dash-card">
-				<span class="dash-card-icon">🏝</span>
-				<span class="dash-card-label">Basi</span>
-				<span class="dash-card-count">{{.Data.BaseCount}} registrate</span>
-			</a>
-			<a href="/admin/mezzi" class="dash-card">
-				<span class="dash-card-icon">⛵</span>
-				<span class="dash-card-label">Mezzi</span>
-				<span class="dash-card-count">{{.Data.VesselCount}} registrati</span>
-			</a>
-			<a href="/admin/users" class="dash-card">
-				<span class="dash-card-icon">👥</span>
-				<span class="dash-card-label">Utenti</span>
-				<span class="dash-card-count">Gestione accessi</span>
-			</a>
-			<a href="/password/change" class="dash-card">
-				<span class="dash-card-icon">🔑</span>
-				<span class="dash-card-label">Cambia password</span>
-				<span class="dash-card-count">Aggiorna le tue credenziali</span>
-			</a>
-		</div>
-	</div>
-
+  <div class="dashboard-section">
+    <div class="section-label">Amministrazione</div>
+    <div class="card-grid">
+      <a href="/admin/basi" class="dash-card">
+        <span class="dash-card-icon">🏝</span>
+        <span class="dash-card-label">Basi</span>
+        <span class="dash-card-count">Gestione isole</span>
+      </a>
+      <a href="/admin/mezzi" class="dash-card">
+        <span class="dash-card-icon">⛵</span>
+        <span class="dash-card-label">Mezzi</span>
+        <span class="dash-card-count">Gestione mezzi nautici</span>
+      </a>
+      <a href="/admin/users" class="dash-card">
+        <span class="dash-card-icon">👥</span>
+        <span class="dash-card-label">Utenti</span>
+        <span class="dash-card-count">Gestione accessi</span>
+      </a>
+      <a href="/password/change" class="dash-card">
+        <span class="dash-card-icon">🔑</span>
+        <span class="dash-card-label">Cambia password</span>
+        <span class="dash-card-count">Aggiorna le tue credenziali</span>
+      </a>
+    </div>
+  </div>
 </div>
 {{end}}

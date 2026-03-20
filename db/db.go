@@ -16,12 +16,9 @@ func Init() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	err = DB.Ping()
-	if err != nil {
+	if err = DB.Ping(); err != nil {
 		log.Fatal(err)
 	}
-
-	// Split PRAGMAs into separate Exec calls
 	if _, err = DB.Exec(`PRAGMA journal_mode=WAL;`); err != nil {
 		log.Fatal(err)
 	}
@@ -30,44 +27,88 @@ func Init() {
 	}
 
 	createTables()
+	seedSheetTypes()
 	createAdmin()
 }
 
 func createTables() {
-	// Split CREATE TABLE statements into separate Exec calls
-	_, err := DB.Exec(`
-		CREATE TABLE IF NOT EXISTS bases (
+	queries := []string{
+		`CREATE TABLE IF NOT EXISTS bases (
 			id   INTEGER PRIMARY KEY AUTOINCREMENT,
 			name TEXT NOT NULL UNIQUE
-		);
-	`)
-	if err != nil {
-		log.Fatal(err)
-	}
-
-	_, err = DB.Exec(`
-		CREATE TABLE IF NOT EXISTS users (
+		)`,
+		`CREATE TABLE IF NOT EXISTS users (
 			id            INTEGER PRIMARY KEY AUTOINCREMENT,
 			username      TEXT NOT NULL UNIQUE,
 			password_hash TEXT NOT NULL,
 			full_name     TEXT,
 			role          TEXT NOT NULL,
 			active        BOOLEAN DEFAULT 1
-		);
-	`)
-	if err != nil {
-		log.Fatal(err)
-	}
-
-	_, err = DB.Exec(`
-		CREATE TABLE IF NOT EXISTS vessels (
+		)`,
+		`CREATE TABLE IF NOT EXISTS vessels (
 			id   INTEGER PRIMARY KEY AUTOINCREMENT,
 			name TEXT NOT NULL UNIQUE,
 			type TEXT NOT NULL CHECK(type IN ('Veloce','Nave','Mini Crociera','Nave Cisterna'))
-		);
-	`)
-	if err != nil {
-		log.Fatal(err)
+		)`,
+		`CREATE TABLE IF NOT EXISTS service_sheet_types (
+			id   INTEGER PRIMARY KEY AUTOINCREMENT,
+			name TEXT NOT NULL UNIQUE
+		)`,
+		`CREATE TABLE IF NOT EXISTS service_sheets (
+			id      INTEGER PRIMARY KEY AUTOINCREMENT,
+			base_id INTEGER NOT NULL REFERENCES bases(id),
+			type_id INTEGER NOT NULL REFERENCES service_sheet_types(id),
+			year    INTEGER NOT NULL,
+			month   INTEGER NOT NULL,
+			UNIQUE(base_id, type_id, year, month)
+		)`,
+		`CREATE TABLE IF NOT EXISTS crossings (
+			id                INTEGER PRIMARY KEY AUTOINCREMENT,
+			sheet_id          INTEGER NOT NULL REFERENCES service_sheets(id),
+			arrival_time      TEXT NOT NULL,
+			departure_time    TEXT NOT NULL,
+			default_vessel_id INTEGER REFERENCES vessels(id),
+			user_id           INTEGER REFERENCES users(id),
+			mon BOOLEAN DEFAULT 1,
+			tue BOOLEAN DEFAULT 1,
+			wed BOOLEAN DEFAULT 1,
+			thu BOOLEAN DEFAULT 1,
+			fri BOOLEAN DEFAULT 1,
+			sat BOOLEAN DEFAULT 1,
+			sun BOOLEAN DEFAULT 1,
+			UNIQUE(sheet_id, arrival_time)
+		)`,
+		`CREATE TABLE IF NOT EXISTS crossing_entries (
+			id          INTEGER PRIMARY KEY AUTOINCREMENT,
+			crossing_id INTEGER NOT NULL REFERENCES crossings(id),
+			date        TEXT NOT NULL,
+			vessel_id   INTEGER REFERENCES vessels(id),
+			user_id     INTEGER REFERENCES users(id),
+			moorings    INTEGER DEFAULT 0,
+			notes       TEXT,
+			confirmed   BOOLEAN DEFAULT 0,
+			confirmed_at TEXT,
+			late_flag   BOOLEAN DEFAULT 0,
+			UNIQUE(crossing_id, date)
+		)`,
+	}
+	for _, q := range queries {
+		if _, err := DB.Exec(q); err != nil {
+			log.Fatal(err)
+		}
+	}
+}
+
+func seedSheetTypes() {
+	types := []string{
+		"Mezzi veloci statali",
+		"Mezzi veloci regionali",
+		"Navi cisterna",
+		"Mini crociere",
+		"Navi",
+	}
+	for _, t := range types {
+		DB.Exec(`INSERT OR IGNORE INTO service_sheet_types (name) VALUES (?)`, t)
 	}
 }
 
@@ -94,5 +135,5 @@ func createAdmin() {
 		log.Fatal(err)
 	}
 
-	log.Println("Admin creato automaticamente — username: admin / password: admin")
+	log.Println("Admin creato — username: admin / password: admin")
 }
