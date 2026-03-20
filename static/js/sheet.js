@@ -1,5 +1,10 @@
-function openModal(crossingID, date, arrivalTime, departureTime, vesselName, moorings, notes, confirmed, isLate, confirmedAt) {
+function openModal(crossingID, date, arrivalTime, departureTime, vesselName,
+                   moorings, notes, confirmed, isLate, confirmedAt, entryUserID) {
   const c = CROSSINGS[crossingID];
+
+  // nascondi errori precedenti
+  const errEl = document.getElementById('modal-error');
+  if (errEl) errEl.style.display = 'none';
 
   document.getElementById('modal-crossing-id').value = crossingID;
   document.getElementById('modal-date').value        = date;
@@ -22,21 +27,27 @@ function openModal(crossingID, date, arrivalTime, departureTime, vesselName, moo
     }
   }
 
-  // ormeggiatore
+  // ormeggiatore — usa entryUserID se > 0, altrimenti il default della corsa
+  const effectiveUserID = (entryUserID && entryUserID > 0) ? entryUserID : (c ? c.userID : 0);
+
   const userView   = document.getElementById('modal-user-view');
   const userSelect = document.getElementById('modal-user-select');
-  if (c) userView.textContent = c.userFullName || '—';
 
   if (IS_ADMIN) {
     userView.style.display   = 'none';
     userSelect.style.display = '';
-    if (c) {
-      for (let opt of userSelect.options) {
-        opt.selected = (opt.value == c.userID);
-      }
+    for (let opt of userSelect.options) {
+      opt.selected = (opt.value == effectiveUserID);
     }
   } else {
-    userView.style.display   = '';
+    // per lo user mostra il nome corretto
+    let userName = c ? c.userFullName : '—';
+    if (entryUserID && entryUserID > 0) {
+      const opt = userSelect.querySelector(`option[value="${entryUserID}"]`);
+      if (opt) userName = opt.textContent.trim();
+    }
+    userView.textContent   = userName || '—';
+    userView.style.display = '';
     userSelect.style.display = 'none';
   }
 
@@ -92,11 +103,28 @@ function closeModalOutside(e) {
   if (e.target.id === 'cell-modal') closeModal();
 }
 
+function showModalError(msg) {
+  let el = document.getElementById('modal-error');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'modal-error';
+    el.className = 'modal-error';
+    const adminActions = document.getElementById('modal-admin-actions');
+    const userActions  = document.getElementById('modal-user-actions');
+    const actions = (adminActions && adminActions.style.display !== 'none')
+      ? adminActions : userActions;
+    if (actions) actions.parentNode.insertBefore(el, actions);
+  }
+  el.textContent  = msg;
+  el.style.display = '';
+}
+
 function onEntrySubmit(event) {
-  if (event.detail.successful) {
+  if (event.detail.successful && event.detail.xhr.status === 200) {
     closeModal();
     location.reload();
   } else {
-    alert('Errore durante il salvataggio. Controlla i dati.');
+    const msg = event.detail.xhr.responseText || 'Errore durante il salvataggio.';
+    showModalError(msg);
   }
 }

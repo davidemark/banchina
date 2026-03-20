@@ -71,6 +71,9 @@
 
 .weekend .col-date { background: var(--color-bg); opacity: 0.85; }
 .weekend td        { background: #fafaf7; }
+.weekend td.cell-confirmed { background: #f0fdf4; }
+.weekend td.cell-partial   { background: #fefce8; }
+.weekend td.cell-late      { background: #fef2f2; }
 
 [data-theme="dark"] .weekend td { background: #1e1e35; }
 
@@ -325,4 +328,14 @@
   text-transform: uppercase;
   letter-spacing: 0.04em;
   width: 90px;
+}
+
+.modal-error {
+  background: #fef2f2;
+  color: var(--color-error);
+  border: 1px solid #fecaca;
+  border-radius: var(--radius-sm);
+  padding: 0.5rem 0.85rem;
+  font-size: 0.88rem;
+  margin-bottom: 0.75rem;
 }

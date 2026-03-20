@@ -159,7 +159,7 @@ func EntryUpsert(w http.ResponseWriter, r *http.Request) {
 			notes = "Tutto OK come da programma"
 		}
 		if confirmed && moorings > 1 && notes == "" {
-			http.Error(w, "note obbligatorie con più di un ormeggio", 400)
+			http.Error(w, "Note obbligatorie con più di un ormeggio", 400)
 			return
 		}
 
@@ -190,7 +190,7 @@ func EntryUpsert(w http.ResponseWriter, r *http.Request) {
 			notes = "Tutto OK come da programma"
 		}
 		if confirmed && moorings > 1 && notes == "" {
-			http.Error(w, "note obbligatorie con più di un ormeggio", 400)
+			http.Error(w, "Note obbligatorie con più di un ormeggio", 400)
 			return
 		}
 		if err := models.UpsertEntry(crossingID, date, vesselID, nil, moorings, notes, confirmed); err != nil {

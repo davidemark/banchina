@@ -33,17 +33,19 @@ type StatsResult struct {
 func GetStats(year, month int, vesselType string) (*StatsResult, error) {
 	query := `
 		SELECT
-			u.full_name,
-			b.name AS base_name,
+			-- usa l'ormeggiatore della entry se presente, altrimenti quello della corsa
+			COALESCE(ue.full_name, uc.full_name, 'Sconosciuto') AS user_name,
+			b.name  AS base_name,
 			sst.name AS type_name,
 			COALESCE(SUM(ce.moorings), 0) AS moorings
 		FROM crossing_entries ce
-		JOIN crossings c        ON c.id  = ce.crossing_id
-		JOIN service_sheets ss  ON ss.id = c.sheet_id
-		JOIN bases b            ON b.id  = ss.base_id
+		JOIN crossings c             ON c.id   = ce.crossing_id
+		JOIN service_sheets ss       ON ss.id  = c.sheet_id
+		JOIN bases b                 ON b.id   = ss.base_id
 		JOIN service_sheet_types sst ON sst.id = ss.type_id
-		JOIN users u            ON u.id  = c.user_id
-		LEFT JOIN vessels v     ON v.id  = ce.vessel_id
+		LEFT JOIN users uc           ON uc.id  = c.user_id
+		LEFT JOIN users ue           ON ue.id  = ce.user_id
+		LEFT JOIN vessels v          ON v.id   = ce.vessel_id
 		WHERE ce.confirmed = 1
 	`
 	args := []interface{}{}
@@ -61,7 +63,8 @@ func GetStats(year, month int, vesselType string) (*StatsResult, error) {
 		args = append(args, vesselType)
 	}
 
-	query += ` GROUP BY u.id, ss.base_id, ss.type_id ORDER BY u.full_name, b.name`
+	query += ` GROUP BY COALESCE(ue.id, uc.id), ss.base_id, ss.type_id
+	           ORDER BY user_name, b.name`
 
 	rows, err := db.DB.Query(query, args...)
 	if err != nil {
@@ -69,13 +72,10 @@ func GetStats(year, month int, vesselType string) (*StatsResult, error) {
 	}
 	defer rows.Close()
 
-	// raggruppa per utente
 	userMap := map[string]*StatRow{}
 	userOrder := []string{}
-
 	baseMap := map[string]*BaseTotal{}
 	baseOrder := []string{}
-
 	grandMoor := 0
 
 	for rows.Next() {
@@ -85,7 +85,6 @@ func GetStats(year, month int, vesselType string) (*StatsResult, error) {
 			return nil, err
 		}
 
-		// utente
 		if _, ok := userMap[fullName]; !ok {
 			userMap[fullName] = &StatRow{UserFullName: fullName}
 			userOrder = append(userOrder, fullName)
@@ -95,12 +94,11 @@ func GetStats(year, month int, vesselType string) (*StatsResult, error) {
 			BaseName:     baseName,
 			TypeName:     typeName,
 			Moorings:     moorings,
-			Unmoorings:   moorings, // ormeggi = disormeggi
+			Unmoorings:   moorings,
 		})
 		userMap[fullName].TotalMoor += moorings
 		userMap[fullName].TotalUnmoor += moorings
 
-		// base
 		if _, ok := baseMap[baseName]; !ok {
 			baseMap[baseName] = &BaseTotal{BaseName: baseName}
 			baseOrder = append(baseOrder, baseName)

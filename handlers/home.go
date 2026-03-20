@@ -47,13 +47,16 @@ func HomePage(w http.ResponseWriter, r *http.Request) {
 		groups = append(groups, userSheetGroup{sheet, sheetCrossings, rows})
 	}
 
+	vessels, _ := models.GetAllVessels()
+
 	Render(w, r, "home.html", models.PageData{
 		Title: "Home",
 		Data: struct {
-			Year   int
-			Month  int
-			Groups interface{}
-		}{year, month, groups},
+			Year    int
+			Month   int
+			Groups  interface{}
+			Vessels []models.Vessel
+		}{year, month, groups, vessels},
 	})
 }
 
@@ -75,27 +78,22 @@ func ChangePasswordPost(w http.ResponseWriter, r *http.Request) {
 	newPw := r.FormValue("new_password")
 	confirm := r.FormValue("confirm_password")
 
-	// verifica password attuale
 	if err := models.CheckPassword(u.PasswordHash, current); err != nil {
 		renderPasswordForm(w, r, "Password attuale non corretta.")
 		return
 	}
-
 	if newPw != confirm {
 		renderPasswordForm(w, r, "Le password non coincidono.")
 		return
 	}
-
 	if len(newPw) < 6 {
 		renderPasswordForm(w, r, "La password deve essere di almeno 6 caratteri.")
 		return
 	}
-
 	if err := models.UpdateUserPassword(u.ID, newPw); err != nil {
 		renderPasswordForm(w, r, "Errore durante il salvataggio.")
 		return
 	}
-
 	renderPasswordForm(w, r, "")
 }
 
