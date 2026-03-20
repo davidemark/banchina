@@ -18,8 +18,8 @@
 		<form method="POST" action="/admin/schede/corse/create">
 			<input type="hidden" name="sheet_id" value="{{.Sheet.ID}}">
 			<div class="form-row">
-				<input type="time" name="arrival_time" placeholder="Arrivo" required>
-				<input type="time" name="departure_time" placeholder="Partenza" required>
+				<input type="time" name="arrival_time" required>
+				<input type="time" name="departure_time" required>
 				<select name="default_vessel_id">
 					<option value="">Mezzo (opzionale)</option>
 					{{range .Vessels}}
@@ -34,10 +34,10 @@
 				</select>
 			</div>
 			<div class="form-row" style="margin-top:0.75rem">
-				{{range $day := weekdays}}
+				{{range weekdays}}
 				<label class="day-check">
-					<input type="checkbox" name="{{$day.Key}}" value="1" checked>
-					{{$day.Label}}
+					<input type="checkbox" name="{{.Key}}" value="1" checked>
+					{{.Label}}
 				</label>
 				{{end}}
 				<button type="submit" class="btn-add">Aggiungi corsa</button>
@@ -55,8 +55,6 @@
 					<th class="col-crossing">
 						<div class="crossing-header">
 							<span class="crossing-times">{{.ArrivalTime}}/{{.DepartureTime}}</span>
-							<span class="crossing-vessel">{{.DefaultVesselName}}</span>
-							<span class="crossing-user">{{.UserFullName}}</span>
 						</div>
 						<form method="POST" action="/admin/schede/corse/delete" style="margin-top:4px">
 							<input type="hidden" name="id" value="{{.ID}}">
@@ -76,22 +74,25 @@
 						<span class="day-wd">{{.Weekday}}</span>
 					</td>
 					{{range .Cells}}
-					<td class="cell
-            {{if not .IsActive}}cell-inactive
-            {{else if .IsLate}}cell-late
-            {{else if .Entry}}{{if .Entry.Confirmed}}cell-confirmed{{else}}cell-partial{{end}}
-            {{end}}">
+					<td class="cell {{if not .IsActive}}cell-inactive{{else if .IsLate}}cell-late{{else if .Entry}}{{if .Entry.Confirmed}}cell-confirmed{{else}}cell-partial{{end}}{{else}}cell-empty-active{{end}}"
+						{{if .IsActive}}onclick="openModal({{.CrossingID}}, '{{.Date}}', '{{if .Entry}}{{.Entry.VesselName}}{{else}}{{.DefaultVesselName}}{{end}}', {{if .Entry}}{{.Entry.Moorings}}{{else}}1{{end}}, '{{if .Entry}}{{.Entry.Notes}}{{end}}', {{if .Entry}}{{if .Entry.Confirmed}}true{{else}}false{{end}}{{else}}false{{end}}, {{if .IsLate}}true{{else}}false{{end}})"{{end}}>
 						{{if .IsActive}}
-						{{if .Entry}}
 						<div class="cell-content">
-							<span class="cell-vessel">{{.Entry.VesselName}}</span>
-							<span class="cell-moorings">{{.Entry.Moorings}}x</span>
-							{{if .IsLate}}<span class="cell-late-badge">⚠</span>{{end}}
-							{{if .Entry.Confirmed}}<span class="cell-ok">✓</span>{{end}}
+							<div class="cell-vessel-user">
+								<span class="cell-vessel">{{if .Entry}}{{.Entry.VesselName}}{{else}}{{.DefaultVesselName}}{{end}}</span>
+								{{if .UserFullName}}<span class="cell-sep"> | </span><span class="cell-user">{{.UserFullName}}</span>{{end}}
+							</div>
+							<div class="cell-status">
+								{{if .Entry}}
+									{{if .Entry.Confirmed}}<span class="cell-ok">✓</span><span class="cell-moorings">{{.Entry.Moorings}}x</span>
+									{{else if .IsLate}}<span class="cell-late-badge">⚠</span>
+									{{else}}<span class="cell-pending">…</span>{{end}}
+								{{else}}
+									{{if .IsLate}}<span class="cell-late-badge">⚠</span>
+									{{else}}<span class="cell-pending">—</span>{{end}}
+								{{end}}
+							</div>
 						</div>
-						{{else}}
-						<span class="cell-empty">—</span>
-						{{end}}
 						{{end}}
 					</td>
 					{{end}}
@@ -101,8 +102,79 @@
 		</table>
 	</div>
 	{{else}}
-	<p class="empty">Nessuna corsa aggiunta. Usa il form sopra per aggiungere la prima corsa.</p>
+	<p class="empty">Nessuna corsa. Usa il form sopra per aggiungere la prima corsa.</p>
 	{{end}}
-
 </div>
+
+<div id="cell-modal" class="modal-overlay" style="display:none" onclick="closeModalOutside(event)">
+	<div class="modal-box">
+		<div class="modal-header">
+			<h3 id="modal-title">Dettaglio corsa</h3>
+			<button class="modal-close" onclick="closeModal()">✕</button>
+		</div>
+		<div class="modal-body">
+			<form id="modal-form" hx-post="/turni/entry" hx-swap="none" hx-on::after-request="onEntrySubmit(event)">
+				<input type="hidden" id="modal-crossing-id" name="crossing_id">
+				<input type="hidden" id="modal-date" name="date">
+				<div class="modal-field">
+					<label>Mezzo</label>
+					<select id="modal-vessel" name="vessel_id">
+						<option value="">— nessuno —</option>
+						{{range .Vessels}}
+						<option value="{{.ID}}">{{.Name}}</option>
+						{{end}}
+					</select>
+				</div>
+				<div class="modal-field">
+					<label>Ormeggiatore</label>
+					<div id="modal-user-view" class="modal-readonly"></div>
+					<select id="modal-user-select" name="user_id" style="display:none">
+						<option value="">— nessuno —</option>
+						{{range .Users}}
+						<option value="{{.ID}}">{{.FullName}}</option>
+						{{end}}
+					</select>
+				</div>
+				<div class="modal-field">
+					<label>N° ormeggi / disormeggi</label>
+					<input type="number" id="modal-moorings" name="moorings" min="0" value="1">
+				</div>
+				<div class="modal-field">
+					<label>Note</label>
+					<textarea id="modal-notes" name="notes" rows="3"
+						placeholder="Lascia vuoto per 'Tutto OK come da programma'"></textarea>
+				</div>
+				<div id="modal-late-warning" class="modal-warning" style="display:none">
+					⚠ Compilazione in ritardo — verrà registrato il flag.
+				</div>
+				<div class="modal-actions">
+					<button type="button" class="btn-cancel" onclick="closeModal()">Annulla</button>
+					<button type="submit" id="modal-submit" name="confirmed" value="1" class="btn-save">Conferma</button>
+				</div>
+			</form>
+			<div id="modal-confirmed-view" style="display:none">
+				<div class="confirmed-badge">✓ Confermato</div>
+				<table class="confirmed-table">
+					<tr><td>Mezzo</td><td id="cv-vessel"></td></tr>
+					<tr><td>Ormeggi</td><td id="cv-moorings"></td></tr>
+					<tr><td>Note</td><td id="cv-notes"></td></tr>
+				</table>
+			</div>
+		</div>
+	</div>
+</div>
+
+<script>
+const IS_ADMIN = {{if and .User (eq .User.Role "admin")}}true{{else}}false{{end}};
+const CROSSINGS = {};
+{{range .Crossings}}
+CROSSINGS[{{.ID}}] = {
+  userID: {{if .UserID}}{{deref .UserID}}{{else}}0{{end}},
+  userFullName: "{{.UserFullName}}",
+  defaultVesselID: {{if .DefaultVesselID}}{{deref .DefaultVesselID}}{{else}}0{{end}},
+  defaultVesselName: "{{.DefaultVesselName}}"
+};
+{{end}}
+</script>
+<script src="/static/js/sheet.js"></script>
 {{end}}

@@ -48,11 +48,13 @@ type CrossingEntry struct {
 }
 
 type CellData struct {
-	CrossingID int
-	Date       string
-	Entry      *CrossingEntry
-	IsLate     bool
-	IsActive   bool
+	CrossingID        int
+	Date              string
+	Entry             *CrossingEntry
+	IsLate            bool
+	IsActive          bool
+	DefaultVesselName string
+	UserFullName      string
 }
 
 type SheetRow struct {
@@ -61,8 +63,6 @@ type SheetRow struct {
 	Weekday string
 	Cells   []CellData
 }
-
-// --- Sheet Types ---
 
 func GetAllSheetTypes() ([]ServiceSheetType, error) {
 	rows, err := db.DB.Query(`SELECT id, name FROM service_sheet_types ORDER BY id`)
@@ -80,8 +80,6 @@ func GetAllSheetTypes() ([]ServiceSheetType, error) {
 	}
 	return types, nil
 }
-
-// --- Service Sheets ---
 
 func GetAllSheets() ([]ServiceSheet, error) {
 	rows, err := db.DB.Query(`
@@ -149,8 +147,6 @@ func DeleteSheet(id int) error {
 	_, err := db.DB.Exec(`DELETE FROM service_sheets WHERE id = ?`, id)
 	return err
 }
-
-// --- Crossings ---
 
 func GetCrossingsBySheet(sheetID int) ([]Crossing, error) {
 	rows, err := db.DB.Query(`
@@ -278,8 +274,6 @@ func DeleteCrossing(id int) error {
 	return err
 }
 
-// --- Crossing Entries ---
-
 func GetEntriesForSheet(sheetID int) (map[string]*CrossingEntry, error) {
 	rows, err := db.DB.Query(`
 		SELECT ce.id, ce.crossing_id, ce.date, ce.vessel_id,
@@ -346,8 +340,6 @@ func AdminUpdateEntry(id int, vesselID *int, moorings int, notes string, confirm
 	return err
 }
 
-// --- Build Sheet ---
-
 func BuildSheetRows(sheet *ServiceSheet, crossings []Crossing,
 	entries map[string]*CrossingEntry) []SheetRow {
 
@@ -365,9 +357,11 @@ func BuildSheetRows(sheet *ServiceSheet, crossings []Crossing,
 		for j, c := range crossings {
 			isActive := crossingActiveOnDay(c, wd)
 			cell := CellData{
-				CrossingID: c.ID,
-				Date:       date,
-				IsActive:   isActive,
+				CrossingID:        c.ID,
+				Date:              date,
+				IsActive:          isActive,
+				DefaultVesselName: c.DefaultVesselName,
+				UserFullName:      c.UserFullName,
 			}
 
 			if isActive {
@@ -397,8 +391,6 @@ func BuildSheetRows(sheet *ServiceSheet, crossings []Crossing,
 	}
 	return rows
 }
-
-// --- helpers ---
 
 func crossingActiveOnDay(c Crossing, wd time.Weekday) bool {
 	switch wd {
