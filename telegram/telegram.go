@@ -16,6 +16,14 @@ type message struct {
 	ParseMode string `json:"parse_mode"`
 }
 
+func Init() {
+	if config.App.TelegramToken == "" {
+		log.Println("TELEGRAM: token non configurato, notifiche disabilitate")
+		return
+	}
+	log.Println("TELEGRAM: pronto")
+}
+
 func Send(chatIDs []string, text string) {
 	if config.App.TelegramToken == "" {
 		return
@@ -41,8 +49,16 @@ func sendTo(chatID, text string) {
 
 	resp, err := http.Post(url, "application/json", bytes.NewBuffer(body))
 	if err != nil {
-		log.Printf("telegram sendTo error: %v", err)
+		log.Printf("TELEGRAM: errore invio a %s: %v", chatID, err)
 		return
 	}
 	defer resp.Body.Close()
+
+	var result map[string]interface{}
+	json.NewDecoder(resp.Body).Decode(&result)
+	if ok, _ := result["ok"].(bool); !ok {
+		log.Printf("TELEGRAM: errore risposta per %s: %+v", chatID, result)
+		return
+	}
+	log.Printf("TELEGRAM: messaggio inviato a %s", chatID)
 }

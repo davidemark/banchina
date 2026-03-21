@@ -5,6 +5,7 @@ import (
 	"banchina/db"
 	"banchina/handlers"
 	"banchina/middlewares"
+	"banchina/telegram"
 	"log"
 	"net/http"
 )
@@ -12,6 +13,7 @@ import (
 func main() {
 	config.Load()
 	db.Init()
+	telegram.Init()
 
 	mux := http.NewServeMux()
 
