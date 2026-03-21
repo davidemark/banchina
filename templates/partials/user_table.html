@@ -5,6 +5,7 @@
       <th>Username</th>
       <th>Nome completo</th>
       <th>Ruolo</th>
+      <th>Telegram Chat ID</th>
       <th>Attivo</th>
       <th>Azioni</th>
     </tr>
@@ -26,6 +27,11 @@
           <option value="admin" {{if eq .Role "admin"}}selected{{end}}>Admin</option>
           <option value="user"  {{if eq .Role "user"}}selected{{end}}>User</option>
         </select>
+      </td>
+      <td>
+        <span class="view-mode">{{if .TelegramChatID}}{{.TelegramChatID}}{{else}}—{{end}}</span>
+        <input class="edit-mode" type="text" name="telegram_chat_id"
+          value="{{.TelegramChatID}}" placeholder="es. 123456789">
       </td>
       <td>
         <span class="view-mode">{{if .Active}}✓{{else}}✗{{end}}</span>
@@ -65,7 +71,7 @@
     </tr>
     {{else}}
     <tr>
-      <td colspan="5" class="empty">Nessun utente registrato.</td>
+      <td colspan="6" class="empty">Nessun utente registrato.</td>
     </tr>
     {{end}}
   </tbody>

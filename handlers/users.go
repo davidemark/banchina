@@ -47,8 +47,9 @@ func UserUpdate(w http.ResponseWriter, r *http.Request) {
 	fullName := r.FormValue("full_name")
 	role := r.FormValue("role")
 	active := r.FormValue("active") == "1"
+	telegramChatID := r.FormValue("telegram_chat_id")
 
-	if err := models.UpdateUser(id, username, fullName, role, active); err != nil {
+	if err := models.UpdateUser(id, username, fullName, role, active, telegramChatID); err != nil {
 		http.Error(w, err.Error(), 500)
 		return
 	}

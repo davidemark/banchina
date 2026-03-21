@@ -3,6 +3,7 @@ package handlers
 import (
 	"banchina/middlewares"
 	"banchina/models"
+	"banchina/telegram"
 	"fmt"
 	"net/http"
 	"strconv"
@@ -159,7 +160,7 @@ func EntryUpsert(w http.ResponseWriter, r *http.Request) {
 			notes = "Tutto OK come da programma"
 		}
 		if confirmed && moorings > 1 && notes == "" {
-			http.Error(w, "Note obbligatorie con più di un ormeggio", 400)
+			http.Error(w, "inserire le note — numero ormeggi maggiore di 1", 400)
 			return
 		}
 
@@ -190,7 +191,7 @@ func EntryUpsert(w http.ResponseWriter, r *http.Request) {
 			notes = "Tutto OK come da programma"
 		}
 		if confirmed && moorings > 1 && notes == "" {
-			http.Error(w, "Note obbligatorie con più di un ormeggio", 400)
+			http.Error(w, "inserire le note — numero ormeggi maggiore di 1", 400)
 			return
 		}
 		if err := models.UpsertEntry(crossingID, date, vesselID, nil, moorings, notes, confirmed); err != nil {
@@ -199,7 +200,60 @@ func EntryUpsert(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	if confirmed {
+		go sendTelegramNotification(crossingID, date, vesselID, moorings, notes, u)
+	}
+
 	w.WriteHeader(http.StatusOK)
+}
+
+func sendTelegramNotification(crossingID int, date string, vesselID *int,
+	moorings int, notes string, u *models.User) {
+
+	crossing, err := models.GetCrossingByID(crossingID)
+	if err != nil {
+		return
+	}
+	sheet, err := models.GetSheetByID(crossing.SheetID)
+	if err != nil {
+		return
+	}
+
+	vesselName := "—"
+	if vesselID != nil {
+		vessels, _ := models.GetAllVessels()
+		for _, v := range vessels {
+			if v.ID == *vesselID {
+				vesselName = v.Name
+				break
+			}
+		}
+	}
+
+	chatIDs, err := models.GetAdminChatIDs()
+	if err != nil || len(chatIDs) == 0 {
+		return
+	}
+
+	text := fmt.Sprintf(
+		"✅ <b>Corsa confermata</b>\n\n"+
+			"📋 <b>Scheda:</b> %s — %s\n"+
+			"📅 <b>Data:</b> %s\n"+
+			"🕐 <b>Orario:</b> %s/%s\n"+
+			"⛵ <b>Mezzo:</b> %s\n"+
+			"👤 <b>Ormeggiatore:</b> %s\n"+
+			"🔢 <b>Ormeggi:</b> %dx\n"+
+			"📝 <b>Note:</b> %s",
+		sheet.BaseName, sheet.TypeName,
+		date,
+		crossing.ArrivalTime, crossing.DepartureTime,
+		vesselName,
+		u.FullName,
+		moorings,
+		notes,
+	)
+
+	telegram.Send(chatIDs, text)
 }
 
 func UserSheetPage(w http.ResponseWriter, r *http.Request) {

@@ -1,6 +1,7 @@
 package db
 
 import (
+	"banchina/config"
 	"database/sql"
 	"log"
 
@@ -11,8 +12,13 @@ import (
 var DB *sql.DB
 
 func Init() {
+	dbPath := config.App.DBPath
+	if dbPath == "" {
+		dbPath = "banchina.db"
+	}
+
 	var err error
-	DB, err = sql.Open("sqlite", "banchina.db")
+	DB, err = sql.Open("sqlite", dbPath)
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -38,12 +44,13 @@ func createTables() {
 			name TEXT NOT NULL UNIQUE
 		)`,
 		`CREATE TABLE IF NOT EXISTS users (
-			id            INTEGER PRIMARY KEY AUTOINCREMENT,
-			username      TEXT NOT NULL UNIQUE,
-			password_hash TEXT NOT NULL,
-			full_name     TEXT,
-			role          TEXT NOT NULL,
-			active        BOOLEAN DEFAULT 1
+			id                 INTEGER PRIMARY KEY AUTOINCREMENT,
+			username           TEXT NOT NULL UNIQUE,
+			password_hash      TEXT NOT NULL,
+			full_name          TEXT,
+			role               TEXT NOT NULL,
+			active             BOOLEAN DEFAULT 1,
+			telegram_chat_id   TEXT
 		)`,
 		`CREATE TABLE IF NOT EXISTS vessels (
 			id   INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -79,16 +86,16 @@ func createTables() {
 			UNIQUE(sheet_id, arrival_time)
 		)`,
 		`CREATE TABLE IF NOT EXISTS crossing_entries (
-			id          INTEGER PRIMARY KEY AUTOINCREMENT,
-			crossing_id INTEGER NOT NULL REFERENCES crossings(id),
-			date        TEXT NOT NULL,
-			vessel_id   INTEGER REFERENCES vessels(id),
-			user_id     INTEGER REFERENCES users(id),
-			moorings    INTEGER DEFAULT 0,
-			notes       TEXT,
-			confirmed   BOOLEAN DEFAULT 0,
+			id           INTEGER PRIMARY KEY AUTOINCREMENT,
+			crossing_id  INTEGER NOT NULL REFERENCES crossings(id),
+			date         TEXT NOT NULL,
+			vessel_id    INTEGER REFERENCES vessels(id),
+			user_id      INTEGER REFERENCES users(id),
+			moorings     INTEGER DEFAULT 0,
+			notes        TEXT,
+			confirmed    BOOLEAN DEFAULT 0,
 			confirmed_at TEXT,
-			late_flag   BOOLEAN DEFAULT 0,
+			late_flag    BOOLEAN DEFAULT 0,
 			UNIQUE(crossing_id, date)
 		)`,
 	}
@@ -114,26 +121,44 @@ func seedSheetTypes() {
 
 func createAdmin() {
 	var count int
-	err := DB.QueryRow(`SELECT COUNT(*) FROM users`).Scan(&count)
-	if err != nil {
+	if err := DB.QueryRow(`SELECT COUNT(*) FROM users`).Scan(&count); err != nil {
 		log.Fatal(err)
 	}
 	if count > 0 {
 		return
 	}
 
-	hash, err := bcrypt.GenerateFromPassword([]byte("admin"), bcrypt.DefaultCost)
+	username := config.App.AdminUsername
+	password := config.App.AdminPassword
+	fullName := config.App.AdminFullName
+	chatID := config.App.AdminTelegramID
+
+	if username == "" {
+		username = "admin"
+	}
+	if password == "" {
+		password = "admin"
+	}
+	if fullName == "" {
+		fullName = "Administrator"
+	}
+
+	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
 	if err != nil {
 		log.Fatal(err)
+	}
+
+	var chatIDVal interface{}
+	if chatID != "" {
+		chatIDVal = chatID
 	}
 
 	_, err = DB.Exec(`
-		INSERT INTO users (username, password_hash, full_name, role)
-		VALUES (?, ?, ?, ?)
-	`, "admin", string(hash), "Administrator", "admin")
+		INSERT INTO users (username, password_hash, full_name, role, telegram_chat_id)
+		VALUES (?, ?, ?, 'admin', ?)
+	`, username, string(hash), fullName, chatIDVal)
 	if err != nil {
 		log.Fatal(err)
 	}
-
-	log.Println("Admin creato — username: admin / password: admin")
+	log.Printf("Admin creato — username: %s", username)
 }
