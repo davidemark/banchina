@@ -8,46 +8,32 @@ import (
 )
 
 func HomePage(w http.ResponseWriter, r *http.Request) {
-	u, ok := r.Context().Value(middlewares.UserKey).(*models.User)
-	if !ok {
-		http.Redirect(w, r, "/login", http.StatusSeeOther)
-		return
-	}
-
 	now := time.Now()
 	year, month := now.Year(), int(now.Month())
 
-	crossings, _ := models.GetCrossingsByUser(u.ID, year, month)
-
-	sheetIDs := map[int]bool{}
-	for _, c := range crossings {
-		sheetIDs[c.SheetID] = true
+	sheets, err := models.GetSheetsByMonth(year, month)
+	if err != nil {
+		http.Error(w, err.Error(), 500)
+		return
 	}
 
-	type userSheetGroup struct {
+	type sheetGroup struct {
 		Sheet     *models.ServiceSheet
 		Crossings []models.Crossing
 		Rows      []models.SheetRow
 	}
-	var groups []userSheetGroup
+	var groups []sheetGroup
 
-	for sheetID := range sheetIDs {
-		sheet, err := models.GetSheetByID(sheetID)
-		if err != nil {
-			continue
-		}
-		var sheetCrossings []models.Crossing
-		for _, c := range crossings {
-			if c.SheetID == sheetID {
-				sheetCrossings = append(sheetCrossings, c)
-			}
-		}
-		entries, _ := models.GetEntriesForSheet(sheetID)
-		rows := models.BuildSheetRows(sheet, sheetCrossings, entries)
-		groups = append(groups, userSheetGroup{sheet, sheetCrossings, rows})
+	for i := range sheets {
+		s := &sheets[i]
+		crossings, _ := models.GetCrossingsBySheet(s.ID)
+		entries, _ := models.GetEntriesForSheet(s.ID)
+		rows := models.BuildSheetRows(s, crossings, entries)
+		groups = append(groups, sheetGroup{s, crossings, rows})
 	}
 
 	vessels, _ := models.GetAllVessels()
+	users, _ := models.GetAllUsers()
 
 	Render(w, r, "home.html", models.PageData{
 		Title: "Home",
@@ -56,7 +42,8 @@ func HomePage(w http.ResponseWriter, r *http.Request) {
 			Month   int
 			Groups  interface{}
 			Vessels []models.Vessel
-		}{year, month, groups, vessels},
+			Users   []models.User
+		}{year, month, groups, vessels, users},
 	})
 }
 

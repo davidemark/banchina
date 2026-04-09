@@ -8,12 +8,12 @@ import (
 )
 
 type StatsPageData struct {
-	Year        int
-	Month       int
-	VesselType  string
-	Result      *models.StatsResult
-	Years       []int
-	VesselTypes []string
+	Year          int
+	Month         int
+	SheetTypeName string
+	Result        *models.StatsResult
+	Years         []int
+	SheetTypes    []models.ServiceSheetType
 }
 
 func StatsPage(w http.ResponseWriter, r *http.Request) {
@@ -21,7 +21,7 @@ func StatsPage(w http.ResponseWriter, r *http.Request) {
 
 	year, _ := strconv.Atoi(r.URL.Query().Get("year"))
 	month, _ := strconv.Atoi(r.URL.Query().Get("month"))
-	vesselType := r.URL.Query().Get("vessel_type")
+	sheetTypeName := r.URL.Query().Get("sheet_type")
 
 	if year == 0 {
 		year = now.Year()
@@ -30,28 +30,24 @@ func StatsPage(w http.ResponseWriter, r *http.Request) {
 		month = int(now.Month())
 	}
 
-	result, err := models.GetStats(year, month, vesselType)
+	result, err := models.GetStats(year, month, sheetTypeName)
 	if err != nil {
 		http.Error(w, err.Error(), 500)
 		return
 	}
 
 	years := []int{now.Year() - 1, now.Year(), now.Year() + 1}
+	sheetTypes, _ := models.GetAllSheetTypes()
 
 	Render(w, r, "stats.html", models.PageData{
 		Title: "Statistiche",
 		Data: StatsPageData{
-			Year:       year,
-			Month:      month,
-			VesselType: vesselType,
-			Result:     result,
-			Years:      years,
-			VesselTypes: []string{
-				"Veloce",
-				"Nave",
-				"Mini Crociera",
-				"Nave Cisterna",
-			},
+			Year:          year,
+			Month:         month,
+			SheetTypeName: sheetTypeName,
+			Result:        result,
+			Years:         years,
+			SheetTypes:    sheetTypes,
 		},
 	})
 }

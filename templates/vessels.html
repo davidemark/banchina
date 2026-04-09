@@ -4,36 +4,75 @@
 
 {{define "content"}}
 <div class="admin-page">
+  <div class="admin-header">
+    <div>
+      <h2>Mezzi</h2>
+      <p>Gestione dei mezzi nautici</p>
+    </div>
+    <a href="/dashboard" class="btn-back">← Dashboard</a>
+  </div>
 
-	<div class="admin-header">
-		<div>
-			<h2>Mezzi</h2>
-			<p>Gestione dei mezzi nautici</p>
-		</div>
-		<a href="/dashboard" class="btn-back">← Dashboard</a>
-	</div>
+  <div class="add-form">
+    <h3>Aggiungi mezzo</h3>
+    <form hx-post="/admin/mezzi/create"
+          hx-target="#vessel-table"
+          hx-swap="outerHTML"
+          hx-on::after-request="this.reset()">
+      <div class="form-row">
+        <input type="text" name="name" placeholder="Nome mezzo" required>
+        <select name="type" required>
+          <option value="" disabled selected>Tipo</option>
+          <option value="veloce">Veloce</option>
+          <option value="nave">Nave</option>
+          <option value="mini_crociera">Mini Crociera</option>
+          <option value="nave_cisterna">Nave Cisterna</option>
+        </select>
+        <button type="submit" class="btn-add">Aggiungi</button>
+      </div>
+    </form>
+  </div>
 
-	{{/* Form aggiunta */}}
-	<div class="add-form">
-		<h3>Aggiungi mezzo</h3>
-		<form hx-post="/admin/mezzi/create" hx-target="#vessel-table" hx-swap="outerHTML"
-			hx-on::after-request="this.reset()">
-			<div class="form-row">
-				<input type="text" name="name" placeholder="Nome mezzo" required>
-				<select name="type" required>
-					<option value="" disabled selected>Tipo</option>
-					<option value="Veloce">Veloce</option>
-					<option value="Nave">Nave</option>
-					<option value="Mini Crociera">Mini Crociera</option>
-					<option value="Nave Cisterna">Nave Cisterna</option>
-				</select>
-				<button type="submit" class="btn-add">Aggiungi</button>
-			</div>
-		</form>
-	</div>
+  <div class="sheets-filter-section" style="margin-bottom:1.5rem">
+    <div class="sheets-filter-header">
+      <span class="sheets-filter-label">Filtra per tipo</span>
+      <button class="btn-filter-reset" onclick="resetVesselFilter()">Azzera</button>
+    </div>
+    <div class="sheets-filter-body">
+      <div class="filter-group">
+        <label>Tipo</label>
+        <select id="filter-vessel-type" onchange="filterVessels()">
+          <option value="">Tutti</option>
+          <option value="veloce">Veloce</option>
+          <option value="nave">Nave</option>
+          <option value="mini_crociera">Mini Crociera</option>
+          <option value="nave_cisterna">Nave Cisterna</option>
+        </select>
+      </div>
+    </div>
+  </div>
 
-	{{/* Tabella — renderizzata dal partial */}}
-	{{template "vessel_table" .Data}}
-
+  {{template "vessel_table" .Data}}
 </div>
+
+<script>
+function filterVessels() {
+  const type = document.getElementById('filter-vessel-type').value;
+  document.querySelectorAll('.vessel-row').forEach(row => {
+    row.style.display = (!type || row.dataset.type === type) ? '' : 'none';
+  });
+}
+
+function resetVesselFilter() {
+  document.getElementById('filter-vessel-type').value = '';
+  filterVessels();
+}
+
+function startEdit(btn) {
+  document.getElementById(btn.dataset.type + '-row-' + btn.dataset.id).classList.add('editing');
+}
+
+function cancelEdit(btn) {
+  document.getElementById(btn.dataset.type + '-row-' + btn.dataset.id).classList.remove('editing');
+}
+</script>
 {{end}}

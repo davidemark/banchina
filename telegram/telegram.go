@@ -60,5 +60,5 @@ func sendTo(chatID, text string) {
 		log.Printf("TELEGRAM: errore risposta per %s: %+v", chatID, result)
 		return
 	}
-	log.Printf("TELEGRAM: messaggio inviato a %s", chatID)
+	//log.Printf("TELEGRAM: messaggio inviato a %s", chatID)
 }

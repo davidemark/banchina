@@ -11,36 +11,26 @@ import (
 
 var templateFuncs = template.FuncMap{
 	"prevMonth": func(m int) int {
-		if m == 1 {
-			return 12
-		}
+		if m == 1 { return 12 }
 		return m - 1
 	},
 	"nextMonth": func(m int) int {
-		if m == 12 {
-			return 1
-		}
+		if m == 12 { return 1 }
 		return m + 1
 	},
 	"deref": func(p *int) int {
-		if p == nil {
-			return 0
-		}
+		if p == nil { return 0 }
 		return *p
 	},
 	"isSelectedBase": func(baseID int, userBaseID *int) bool {
-		if userBaseID == nil {
-			return false
-		}
+		if userBaseID == nil { return false }
 		return *userBaseID == baseID
 	},
 	"italianMonthName": func(m int) string {
 		months := []string{"", "Gennaio", "Febbraio", "Marzo", "Aprile",
 			"Maggio", "Giugno", "Luglio", "Agosto",
 			"Settembre", "Ottobre", "Novembre", "Dicembre"}
-		if m >= 1 && m <= 12 {
-			return months[m]
-		}
+		if m >= 1 && m <= 12 { return months[m] }
 		return ""
 	},
 	"isWeekend": func(wd string) bool {
@@ -59,26 +49,28 @@ var templateFuncs = template.FuncMap{
 	},
 }
 
+func noCache(w http.ResponseWriter) {
+	w.Header().Set("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
+	w.Header().Set("Pragma", "no-cache")
+	w.Header().Set("Expires", "0")
+}
+
 func Render(w http.ResponseWriter, r *http.Request, tmpl string, pd models.PageData) {
+	noCache(w)
 	if u, ok := r.Context().Value(middlewares.UserKey).(*models.User); ok {
 		pd.User = u
 	}
-
-	// solo layout + template specifico + partials
-	// NON caricare tutti i templates/*.html con glob
 	files := []string{
 		"templates/layout.html",
 		"templates/" + tmpl,
 	}
 	partials, _ := filepath.Glob("templates/partials/*.html")
 	files = append(files, partials...)
-
 	t, err := template.New("").Funcs(templateFuncs).ParseFiles(files...)
 	if err != nil {
 		http.Error(w, err.Error(), 500)
 		return
 	}
-
 	var buf bytes.Buffer
 	if err := t.ExecuteTemplate(&buf, "layout.html", pd); err != nil {
 		http.Error(w, err.Error(), 500)
@@ -88,6 +80,7 @@ func Render(w http.ResponseWriter, r *http.Request, tmpl string, pd models.PageD
 }
 
 func RenderPartial(w http.ResponseWriter, partial string, data any) {
+	noCache(w)
 	t, err := template.New("").Funcs(templateFuncs).ParseFiles("templates/" + partial)
 	if err != nil {
 		http.Error(w, err.Error(), 500)
@@ -95,7 +88,6 @@ func RenderPartial(w http.ResponseWriter, partial string, data any) {
 	}
 	name := filepath.Base(partial)
 	name = name[:len(name)-5]
-
 	var buf bytes.Buffer
 	if err := t.ExecuteTemplate(&buf, name, data); err != nil {
 		http.Error(w, err.Error(), 500)
@@ -105,19 +97,18 @@ func RenderPartial(w http.ResponseWriter, partial string, data any) {
 }
 
 func RenderTyped(w http.ResponseWriter, r *http.Request, tmpl string, data any) {
+	noCache(w)
 	files := []string{
 		"templates/layout.html",
 		"templates/" + tmpl,
 	}
 	partials, _ := filepath.Glob("templates/partials/*.html")
 	files = append(files, partials...)
-
 	t, err := template.New("").Funcs(templateFuncs).ParseFiles(files...)
 	if err != nil {
 		http.Error(w, err.Error(), 500)
 		return
 	}
-
 	var buf bytes.Buffer
 	if err := t.ExecuteTemplate(&buf, "layout.html", data); err != nil {
 		http.Error(w, err.Error(), 500)

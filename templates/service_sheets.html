@@ -30,22 +30,22 @@
         </select>
         <select name="year" required>
           {{range .Data.Years}}
-          <option value="{{.}}">{{.}}</option>
+          <option value="{{.}}" {{if eq . $.Data.CurrentYear}}selected{{end}}>{{.}}</option>
           {{end}}
         </select>
         <select name="month" required>
-          <option value="1">Gennaio</option>
-          <option value="2">Febbraio</option>
-          <option value="3">Marzo</option>
-          <option value="4">Aprile</option>
-          <option value="5">Maggio</option>
-          <option value="6">Giugno</option>
-          <option value="7">Luglio</option>
-          <option value="8">Agosto</option>
-          <option value="9">Settembre</option>
-          <option value="10">Ottobre</option>
-          <option value="11">Novembre</option>
-          <option value="12">Dicembre</option>
+          <option value="1"  {{if eq $.Data.CurrentMonth 1}}selected{{end}}>Gennaio</option>
+          <option value="2"  {{if eq $.Data.CurrentMonth 2}}selected{{end}}>Febbraio</option>
+          <option value="3"  {{if eq $.Data.CurrentMonth 3}}selected{{end}}>Marzo</option>
+          <option value="4"  {{if eq $.Data.CurrentMonth 4}}selected{{end}}>Aprile</option>
+          <option value="5"  {{if eq $.Data.CurrentMonth 5}}selected{{end}}>Maggio</option>
+          <option value="6"  {{if eq $.Data.CurrentMonth 6}}selected{{end}}>Giugno</option>
+          <option value="7"  {{if eq $.Data.CurrentMonth 7}}selected{{end}}>Luglio</option>
+          <option value="8"  {{if eq $.Data.CurrentMonth 8}}selected{{end}}>Agosto</option>
+          <option value="9"  {{if eq $.Data.CurrentMonth 9}}selected{{end}}>Settembre</option>
+          <option value="10" {{if eq $.Data.CurrentMonth 10}}selected{{end}}>Ottobre</option>
+          <option value="11" {{if eq $.Data.CurrentMonth 11}}selected{{end}}>Novembre</option>
+          <option value="12" {{if eq $.Data.CurrentMonth 12}}selected{{end}}>Dicembre</option>
         </select>
         <button type="submit" class="btn-add">Crea</button>
       </div>

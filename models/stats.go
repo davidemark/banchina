@@ -23,54 +23,66 @@ type BaseTotal struct {
 	TotalUnmoor int
 }
 
-type StatsResult struct {
-	Rows        []StatRow
-	BaseTotals  []BaseTotal
-	GrandMoor   int
-	GrandUnmoor int
+type SheetTypeTotal struct {
+	TypeName    string
+	TotalMoor   int
+	TotalUnmoor int
 }
 
-func GetStats(year, month int, vesselType string) (*StatsResult, error) {
-	query := `
-		SELECT
-			-- usa l'ormeggiatore della entry se presente, altrimenti quello della corsa
-			COALESCE(ue.full_name, uc.full_name, 'Sconosciuto') AS user_name,
-			b.name  AS base_name,
-			sst.name AS type_name,
-			COALESCE(SUM(ce.moorings), 0) AS moorings
+type BaseSheetTypeTotal struct {
+	BaseName    string
+	TypeName    string
+	TotalMoor   int
+	TotalUnmoor int
+}
+
+type StatsResult struct {
+	Rows                []StatRow
+	SheetTypeTotals     []SheetTypeTotal
+	BaseSheetTypeTotals []BaseSheetTypeTotal
+	BaseTotals          []BaseTotal
+	GrandMoor           int
+	GrandUnmoor         int
+}
+
+func GetStats(year, month int, sheetTypeName string) (*StatsResult, error) {
+	args := []interface{}{}
+	where := `WHERE ce.confirmed = 1 AND ce.cancelled = 0`
+
+	if year != 0 {
+		where += ` AND ss.year = ?`
+		args = append(args, year)
+	}
+	if month != 0 {
+		where += ` AND ss.month = ?`
+		args = append(args, month)
+	}
+	if sheetTypeName != "" {
+		where += ` AND sst.name = ?`
+		args = append(args, sheetTypeName)
+	}
+
+	baseJoin := `
 		FROM crossing_entries ce
 		JOIN crossings c             ON c.id   = ce.crossing_id
 		JOIN service_sheets ss       ON ss.id  = c.sheet_id
 		JOIN bases b                 ON b.id   = ss.base_id
 		JOIN service_sheet_types sst ON sst.id = ss.type_id
-		LEFT JOIN users uc           ON uc.id  = c.user_id
-		LEFT JOIN users ue           ON ue.id  = ce.user_id
-		LEFT JOIN vessels v          ON v.id   = ce.vessel_id
-		WHERE ce.confirmed = 1
-	`
-	args := []interface{}{}
+		LEFT JOIN users u            ON u.id   = ce.user_id
+	` + where
 
-	if year != 0 {
-		query += ` AND ss.year = ?`
-		args = append(args, year)
-	}
-	if month != 0 {
-		query += ` AND ss.month = ?`
-		args = append(args, month)
-	}
-	if vesselType != "" {
-		query += ` AND v.type = ?`
-		args = append(args, vesselType)
-	}
-
-	query += ` GROUP BY COALESCE(ue.id, uc.id), ss.base_id, ss.type_id
-	           ORDER BY user_name, b.name`
-
-	rows, err := db.DB.Query(query, args...)
+	// --- per utente ---
+	userRows, err := db.DB.Query(`
+		SELECT COALESCE(u.full_name, 'Sconosciuto') AS user_name,
+		       b.name, sst.name,
+		       COALESCE(SUM(ce.moorings), 0)
+	`+baseJoin+`
+		GROUP BY u.id, ss.base_id, ss.type_id
+		ORDER BY user_name, b.name`, args...)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer userRows.Close()
 
 	userMap := map[string]*StatRow{}
 	userOrder := []string{}
@@ -78,13 +90,12 @@ func GetStats(year, month int, vesselType string) (*StatsResult, error) {
 	baseOrder := []string{}
 	grandMoor := 0
 
-	for rows.Next() {
+	for userRows.Next() {
 		var fullName, baseName, typeName string
 		var moorings int
-		if err := rows.Scan(&fullName, &baseName, &typeName, &moorings); err != nil {
+		if err := userRows.Scan(&fullName, &baseName, &typeName, &moorings); err != nil {
 			return nil, err
 		}
-
 		if _, ok := userMap[fullName]; !ok {
 			userMap[fullName] = &StatRow{UserFullName: fullName}
 			userOrder = append(userOrder, fullName)
@@ -105,13 +116,66 @@ func GetStats(year, month int, vesselType string) (*StatsResult, error) {
 		}
 		baseMap[baseName].TotalMoor += moorings
 		baseMap[baseName].TotalUnmoor += moorings
-
 		grandMoor += moorings
 	}
+	userRows.Close()
+
+	// --- totale per tipo scheda (tutte le basi) ---
+	stRows, err := db.DB.Query(`
+		SELECT sst.name, COALESCE(SUM(ce.moorings), 0)
+	`+baseJoin+`
+		GROUP BY sst.id ORDER BY sst.name`, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer stRows.Close()
+
+	var sheetTypeTotals []SheetTypeTotal
+	for stRows.Next() {
+		var typeName string
+		var moorings int
+		if err := stRows.Scan(&typeName, &moorings); err != nil {
+			return nil, err
+		}
+		sheetTypeTotals = append(sheetTypeTotals, SheetTypeTotal{
+			TypeName:    typeName,
+			TotalMoor:   moorings,
+			TotalUnmoor: moorings,
+		})
+	}
+	stRows.Close()
+
+	// --- totale per base + tipo scheda ---
+	bstRows, err := db.DB.Query(`
+		SELECT b.name, sst.name, COALESCE(SUM(ce.moorings), 0)
+	`+baseJoin+`
+		GROUP BY ss.base_id, ss.type_id ORDER BY b.name, sst.name`, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer bstRows.Close()
+
+	var baseSheetTypeTotals []BaseSheetTypeTotal
+	for bstRows.Next() {
+		var baseName, typeName string
+		var moorings int
+		if err := bstRows.Scan(&baseName, &typeName, &moorings); err != nil {
+			return nil, err
+		}
+		baseSheetTypeTotals = append(baseSheetTypeTotals, BaseSheetTypeTotal{
+			BaseName:    baseName,
+			TypeName:    typeName,
+			TotalMoor:   moorings,
+			TotalUnmoor: moorings,
+		})
+	}
+	bstRows.Close()
 
 	result := &StatsResult{
-		GrandMoor:   grandMoor,
-		GrandUnmoor: grandMoor,
+		GrandMoor:           grandMoor,
+		GrandUnmoor:         grandMoor,
+		SheetTypeTotals:     sheetTypeTotals,
+		BaseSheetTypeTotals: baseSheetTypeTotals,
 	}
 	for _, name := range userOrder {
 		result.Rows = append(result.Rows, *userMap[name])

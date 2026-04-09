@@ -5,17 +5,20 @@ import "banchina/db"
 type VesselType string
 
 const (
-	VesselVeloce       VesselType = "Veloce"
-	VesselNave         VesselType = "Nave"
-	VesselMiniCrociera VesselType = "Mini Crociera"
-	VesselCisterna     VesselType = "Nave Cisterna"
+	VesselVeloce       VesselType = "veloce"
+	VesselNave         VesselType = "nave"
+	VesselMiniCrociera VesselType = "mini_crociera"
+	VesselCisterna     VesselType = "nave_cisterna"
 )
 
-var VesselTypes = []VesselType{
-	VesselVeloce,
-	VesselNave,
-	VesselMiniCrociera,
-	VesselCisterna,
+var VesselTypes = []struct {
+	Key   VesselType
+	Label string
+}{
+	{VesselVeloce, "Veloce"},
+	{VesselNave, "Nave"},
+	{VesselMiniCrociera, "Mini Crociera"},
+	{VesselCisterna, "Nave Cisterna"},
 }
 
 type Vessel struct {
@@ -26,6 +29,26 @@ type Vessel struct {
 
 func GetAllVessels() ([]Vessel, error) {
 	rows, err := db.DB.Query(`SELECT id, name, type FROM vessels ORDER BY name`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var vessels []Vessel
+	for rows.Next() {
+		var v Vessel
+		if err := rows.Scan(&v.ID, &v.Name, &v.Type); err != nil {
+			return nil, err
+		}
+		vessels = append(vessels, v)
+	}
+	return vessels, nil
+}
+
+func GetVesselsByType(vesselType string) ([]Vessel, error) {
+	rows, err := db.DB.Query(`
+		SELECT id, name, type FROM vessels
+		WHERE type = ? ORDER BY name
+	`, vesselType)
 	if err != nil {
 		return nil, err
 	}
@@ -65,21 +88,11 @@ func DeleteVessel(id int) error {
 	return err
 }
 
-func GetVesselsByType(vesselType string) ([]Vessel, error) {
-	rows, err := db.DB.Query(`
-		SELECT id, name, type FROM vessels WHERE type = ? ORDER BY name
-	`, vesselType)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var vessels []Vessel
-	for rows.Next() {
-		var v Vessel
-		if err := rows.Scan(&v.ID, &v.Name, &v.Type); err != nil {
-			return nil, err
+func VesselTypeLabel(t VesselType) string {
+	for _, vt := range VesselTypes {
+		if vt.Key == t {
+			return vt.Label
 		}
-		vessels = append(vessels, v)
 	}
-	return vessels, nil
+	return string(t)
 }
