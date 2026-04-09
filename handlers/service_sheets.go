@@ -322,33 +322,53 @@ func UserSheetPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	type sheetGroup struct {
-		Sheet     *models.ServiceSheet
-		Crossings []models.Crossing
-		Rows      []models.SheetRow
-	}
-	var groups []sheetGroup
-
-	for i := range sheets {
-		s := &sheets[i]
-		crossings, _ := models.GetCrossingsBySheet(s.ID)
-		entries, _ := models.GetEntriesForSheet(s.ID)
-		rows := models.BuildSheetRows(s, crossings, entries)
-		groups = append(groups, sheetGroup{s, crossings, rows})
-	}
-
-	vessels, _ := models.GetAllVessels()
-	users, _ := models.GetAllUsers()
-
 	Render(w, r, "user_sheet.html", models.PageData{
-		Title: "Turni del mese",
+		Title: "I miei turni",
 		Data: struct {
-			Year    int
-			Month   int
-			Groups  interface{}
-			Vessels []models.Vessel
-			Users   []models.User
-		}{year, month, groups, vessels, users},
+			Year   int
+			Month  int
+			Sheets []models.ServiceSheet
+		}{year, month, sheets},
+	})
+}
+
+func UserSheetDetail(w http.ResponseWriter, r *http.Request) {
+	idStr := r.URL.Query().Get("id")
+	id, err := strconv.Atoi(idStr)
+	if err != nil || id == 0 {
+		http.Error(w, "id mancante o non valido", 400)
+		return
+	}
+
+	sheet, err := models.GetSheetByID(id)
+	if err != nil {
+		http.Error(w, "scheda non trovata", 404)
+		return
+	}
+
+	crossings, _ := models.GetCrossingsBySheet(id)
+	entries, _ := models.GetEntriesForSheet(id)
+	rows := models.BuildSheetRows(sheet, crossings, entries)
+
+	vesselType := models.VesselTypeForSheet(sheet.TypeName)
+	var vessels []models.Vessel
+	if vesselType != "" {
+		vessels, _ = models.GetVesselsByType(vesselType)
+	} else {
+		vessels, _ = models.GetAllVessels()
+	}
+
+	users, _ := models.GetAllUsers()
+	u, _ := r.Context().Value(middlewares.UserKey).(*models.User)
+
+	RenderTyped(w, r, "user_sheet_detail.html", models.SheetDetailPageData{
+		Title:     sheet.BaseName + " — " + sheet.TypeName,
+		User:      u,
+		Sheet:     sheet,
+		Crossings: crossings,
+		Rows:      rows,
+		Vessels:   vessels,
+		Users:     users,
 	})
 }
 

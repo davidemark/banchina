@@ -53,6 +53,7 @@ func main() {
 
 	mux.HandleFunc("/admin/statistiche", middlewares.RequireAdmin(handlers.StatsPage))
 
+	mux.HandleFunc("/turni/scheda", middlewares.RequireAuth(handlers.UserSheetDetail))
 	mux.HandleFunc("/turni/entry", middlewares.RequireAuth(handlers.EntryUpsert))
 	mux.HandleFunc("/turni", middlewares.RequireAuth(handlers.UserSheetPage))
 

@@ -1,199 +1,43 @@
 {{block "styles" .}}
 <link rel="stylesheet" href="/static/css/dashboard.css">
-<link rel="stylesheet" href="/static/css/sheet.css">
+<link rel="stylesheet" href="/static/css/admin-table.css">
 {{end}}
 
 {{define "content"}}
 <div class="dashboard">
   <div class="dashboard-welcome">
     <h2>I miei turni</h2>
-    <p>{{italianMonthName .Data.Month}} {{.Data.Year}}</p>
+    <p>Schede di servizio — {{italianMonthName .Data.Month}} {{.Data.Year}}</p>
   </div>
 
-  {{range .Data.Groups}}
-  <div class="sheet-group">
-    <div class="sheet-group-title">
-      {{.Sheet.BaseName}} — {{.Sheet.TypeName}}
-    </div>
-    <div class="sheet-scroll">
-      <table class="sheet-table">
-        <thead>
-          <tr>
-            <th class="col-date">Data</th>
-            {{range .Crossings}}
-            <th class="col-crossing">
-              <div class="crossing-header">
-                <span class="crossing-times">{{.ArrivalTime}}/{{.DepartureTime}}</span>
-                <span class="crossing-vessel">{{.DefaultVesselName}}</span>
-              </div>
-            </th>
-            {{end}}
-          </tr>
-        </thead>
-        <tbody>
-          {{range .Rows}}
-          <tr class="{{if isWeekend .Weekday}}weekend{{end}}">
-            <td class="col-date">
-              <span class="day-num">{{.DayNum}}</span>
-              <span class="day-wd">{{.Weekday}}</span>
-            </td>
-            {{range .Cells}}
-            <td class="cell
-              {{if not .IsActive}}cell-inactive
-              {{else if .IsLate}}cell-late
-              {{else if .Entry}}{{if .Entry.Cancelled}}cell-cancelled{{else if .Entry.Confirmed}}cell-confirmed{{else}}cell-partial{{end}}
-              {{else}}cell-empty-active{{end}}"
-              {{if .IsActive}}onclick="openModal({{.CrossingID}}, '{{.Date}}',
-                '{{.ArrivalTime}}', '{{.DepartureTime}}',
-                '{{if .Entry}}{{.Entry.VesselName}}{{else}}{{.DefaultVesselName}}{{end}}',
-                {{if .Entry}}{{.Entry.Moorings}}{{else}}1{{end}},
-                '{{if .Entry}}{{.Entry.Notes}}{{end}}',
-                {{if .Entry}}{{if .Entry.Confirmed}}true{{else}}false{{end}}{{else}}false{{end}},
-                {{if .IsLate}}true{{else}}false{{end}},
-                '{{if .Entry}}{{.Entry.ConfirmedAt}}{{end}}',
-                {{if and .Entry .Entry.UserID}}{{deref .Entry.UserID}}{{else}}0{{end}},
-                {{if .Entry}}{{if .Entry.Cancelled}}true{{else}}false{{end}}{{else}}false{{end}})"{{end}}>
-              {{if .IsActive}}
-              <div class="cell-content">
-                <div class="cell-vessel-user">
-                  <span class="cell-vessel">
-                    {{if .Entry}}{{.Entry.VesselName}}{{else}}{{.DefaultVesselName}}{{end}}
-                  </span>
-                  {{if .Entry}}
-                  <span class="cell-user">{{.Entry.UserFullName}}</span>
-                  {{end}}
-                </div>
-                <div class="cell-status">
-                  {{if .Entry}}
-                    {{if .Entry.Cancelled}}
-                      <span class="cell-cancelled-icon">✗</span>
-                      <span class="cell-moorings">0x</span>
-                    {{else if .Entry.Confirmed}}
-                      <span class="cell-ok">✓</span>
-                      <span class="cell-moorings">{{.Entry.Moorings}}x</span>
-                      {{if .Entry.LateFlag}}<span class="cell-late-badge">⚠</span>{{end}}
-                    {{else if .IsLate}}
-                      <span class="cell-late-badge">⚠</span>
-                    {{else}}
-                      <span class="cell-pending">…</span>
-                    {{end}}
-                  {{else}}
-                    {{if .IsLate}}
-                      <span class="cell-late-badge">⚠</span>
-                    {{else}}
-                      <span class="cell-pending">—</span>
-                    {{end}}
-                  {{end}}
-                </div>
-              </div>
-              {{end}}
-            </td>
-            {{end}}
-          </tr>
-          {{end}}
-        </tbody>
-      </table>
-    </div>
-  </div>
+  {{if .Data.Sheets}}
+  <table>
+    <thead>
+      <tr>
+        <th>Base</th>
+        <th>Tipo</th>
+        <th>Periodo</th>
+        <th>Azioni</th>
+      </tr>
+    </thead>
+    <tbody>
+      {{range .Data.Sheets}}
+      <tr>
+        <td>{{.BaseName}}</td>
+        <td>{{.TypeName}}</td>
+        <td>{{italianMonthName .Month}} {{.Year}}</td>
+        <td class="actions">
+          <a href="/turni/scheda?id={{.ID}}" class="btn-edit"
+            style="text-decoration:none">Apri</a>
+        </td>
+      </tr>
+      {{end}}
+    </tbody>
+  </table>
   {{else}}
   <div class="empty" style="padding:3rem;text-align:center">
     Nessuna scheda di servizio per {{italianMonthName .Data.Month}} {{.Data.Year}}.
   </div>
   {{end}}
 </div>
-
-<div id="cell-modal" class="modal-overlay" style="display:none" onclick="closeModalOutside(event)">
-  <div class="modal-box">
-    <div class="modal-header">
-      <h3 id="modal-title">Dettaglio corsa</h3>
-      <button class="modal-close" onclick="closeModal()">✕</button>
-    </div>
-    <div class="modal-body">
-      <form id="modal-form">
-        <input type="hidden" id="modal-crossing-id" name="crossing_id">
-        <input type="hidden" id="modal-date"        name="date">
-        <input type="hidden" id="modal-cancelled"   name="cancelled" value="0">
-
-        <div class="modal-field">
-          <label>Mezzo</label>
-          <select id="modal-vessel" name="vessel_id" required>
-            {{range .Data.Vessels}}
-            <option value="{{.ID}}">{{.Name}}</option>
-            {{end}}
-          </select>
-        </div>
-
-        <div class="modal-field">
-          <label>Ormeggiatore</label>
-          <div id="modal-user-view" class="modal-readonly"></div>
-          <select id="modal-user-select" name="user_id" style="display:none">
-            <option value="">— nessuno —</option>
-            {{range .Data.Users}}
-            <option value="{{.ID}}">{{.FullName}}</option>
-            {{end}}
-          </select>
-        </div>
-
-        <div class="modal-field">
-          <label>N° ormeggi / disormeggi</label>
-          <input type="number" id="modal-moorings" name="moorings" min="0" value="1">
-        </div>
-
-        <div class="modal-field">
-          <label>Note</label>
-          <textarea id="modal-notes" name="notes" rows="3"
-            placeholder="Lascia vuoto per 'Tutto OK come da programma'"></textarea>
-        </div>
-
-        <div id="modal-late-warning" class="modal-warning" style="display:none">
-          ⚠ Compilazione in ritardo — verrà registrato il flag.
-        </div>
-
-        <span id="modal-confirmed-at" class="modal-confirmed-at" style="display:none"></span>
-
-        <div id="modal-admin-actions" class="modal-actions" style="display:none">
-          <button type="button" class="btn-cancel" onclick="closeModal()">Annulla</button>
-          <button type="button" class="btn-delete" onclick="setCancelled()">Corsa annullata</button>
-          <button type="button" class="btn-save" onclick="submitModal('1')">Conferma</button>
-        </div>
-
-        <div id="modal-user-actions" class="modal-actions" style="display:none">
-          <button type="button" class="btn-cancel" onclick="closeModal()">Annulla</button>
-          <button type="button" class="btn-delete" onclick="setCancelled()">Corsa annullata</button>
-          <button type="button" class="btn-save" onclick="submitModal('1')">Conferma</button>
-        </div>
-      </form>
-
-      <div id="modal-confirmed-view" style="display:none">
-        <div class="confirmed-badge">✓ Confermato</div>
-        <table class="confirmed-table">
-          <tr><td>Mezzo</td>   <td id="cv-vessel"></td></tr>
-          <tr><td>Ormeggi</td> <td id="cv-moorings"></td></tr>
-          <tr><td>Note</td>    <td id="cv-notes"></td></tr>
-          <tr><td>Ora</td>     <td id="cv-confirmed-at"></td></tr>
-        </table>
-      </div>
-
-      <div id="modal-cancelled-view" style="display:none">
-        <div class="cancelled-badge">✗ Corsa annullata</div>
-        <p id="cv-cancelled-notes"
-          style="font-size:0.9rem;color:var(--color-text-muted);margin-top:0.5rem"></p>
-      </div>
-    </div>
-  </div>
-</div>
-
-<script>
-const IS_ADMIN = {{if and .User (eq .User.Role "admin")}}true{{else}}false{{end}};
-const CURRENT_USER_ID   = {{if .User}}{{.User.ID}}{{else}}0{{end}};
-const CURRENT_USER_NAME = "{{if .User}}{{.User.FullName}}{{end}}";
-const CROSSINGS = {};
-{{range .Data.Groups}}{{range .Crossings}}
-CROSSINGS[{{.ID}}] = {
-  defaultVesselID:   {{if .DefaultVesselID}}{{deref .DefaultVesselID}}{{else}}0{{end}},
-  defaultVesselName: "{{.DefaultVesselName}}"
-};
-{{end}}{{end}}
-</script>
-<script src="/static/js/sheet.js"></script>
 {{end}}
