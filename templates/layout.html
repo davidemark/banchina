@@ -1,32 +1,30 @@
 <!DOCTYPE html>
-<html lang="it" id="html-root">
+<html lang="it">
 <head>
-	<meta charset="UTF-8">
-	<meta name="viewport" content="width=device-width, initial-scale=1.0">
-	<title>Banchina — {{.Title}}</title>
-	<link rel="stylesheet" href="/static/css/theme.css">
-	<link rel="stylesheet" href="/static/css/layout.css">
-	<link rel="stylesheet" href="/static/css/components.css">
-	<link rel="icon" type="image/png" sizes="16x16" href="/static/img/favicon-16x16.png">
-	<link rel="icon" type="image/png" sizes="32x32" href="/static/img/favicon-32x32.png">
-	{{block "styles" .}}{{end}}
-	<script src="https://unpkg.com/htmx.org@1.9.10" defer></script>
-	<script src="/static/js/table.js" defer></script>
-	<script src="/static/js/theme.js" defer></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Banchina — {{.Title}}</title>
+<link rel="stylesheet" href="/static/css/theme.css">
+<link rel="stylesheet" href="/static/css/layout.css">
+<link rel="stylesheet" href="/static/css/components.css">
+<link rel="icon" type="image/png" sizes="16x16" href="/static/img/favicon-16x16.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/static/img/favicon-32x32.png">
+{{block "styles" .}}{{end}}
+<script src="https://unpkg.com/htmx.org@1.9.10" defer></script>
+<script src="/static/js/table.js" defer></script>
 </head>
 <body>
-  <header class="site-header">
-    <a href="{{if .User}}{{if eq .User.Role "admin"}}/dashboard{{else}}/home{{end}}{{else}}/{{end}}" class="logo-text">Banchina</a>
-    {{if .User}}
-    <nav class="site-nav">
-      <span class="nav-user">{{.User.FullName}}</span>
-      <!-- <button class="theme-toggle" id="theme-btn" onclick="toggleTheme()" title="Cambia tema">🌙</button> -->
-      <a href="/logout">Esci</a>
-    </nav>
-    {{end}}
-  </header>
-  <div id="content">
-    {{template "content" .}}
-  </div>
+<header class="site-header">
+  <a href="{{if .User}}{{if eq .User.Role "admin"}}/dashboard{{else}}/home{{end}}{{else}}/{{end}}" class="logo-text">Banchina</a>
+  {{if .User}}
+  <nav class="site-nav">
+    <span class="nav-user">{{.User.FullName}}</span>
+    <a href="/logout">Esci</a>
+  </nav>
+  {{end}}
+</header>
+<div id="content">
+  {{template "content" .}}
+</div>
 </body>
 </html>

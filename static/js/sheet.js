@@ -116,9 +116,15 @@ function submitModal(confirmedValue) {
   const notes      = document.getElementById('modal-notes').value;
   const vesselSel  = document.getElementById('modal-vessel');
   const userSel    = document.getElementById('modal-user-select');
+  const userView   = document.getElementById('modal-user-view');
 
-  const vesselID = vesselSel ? vesselSel.value : '';
-  const userID   = (userSel && userSel.style.display !== 'none') ? userSel.value : '';
+  const vesselID   = vesselSel ? vesselSel.value : '';
+  const vesselName = vesselSel && vesselSel.selectedIndex >= 0
+    ? vesselSel.options[vesselSel.selectedIndex].text : '';
+  const userID     = (userSel && userSel.style.display !== 'none') ? userSel.value : '';
+  const userName   = (userSel && userSel.style.display !== 'none' && userSel.selectedIndex >= 0)
+    ? userSel.options[userSel.selectedIndex].text
+    : (userView ? userView.textContent.trim() : '');
 
   const params = new URLSearchParams({
     crossing_id: crossingID,
@@ -139,17 +145,74 @@ function submitModal(confirmedValue) {
   .then(resp => {
     if (resp.ok) {
       closeModal();
-      const base = window.location.pathname + window.location.search;
-      const sep  = base.includes('?') ? '&' : '?';
-      window.location.href = base + sep + '_=' + Date.now();
+      updateCell(
+        crossingID, date,
+        cancelled === '1',
+        confirmedValue === '1',
+        vesselName,
+        userName,
+        parseInt(moorings)
+      );
     } else {
       return resp.text().then(msg => showModalError(msg || 'Errore durante il salvataggio.'));
     }
   })
-  .catch(err => {
-    console.error('fetch error:', err);
-    showModalError('Errore di rete.');
-  });
+  .catch(() => showModalError('Errore di rete.'));
+}
+
+function updateCell(crossingID, date, cancelled, confirmed, vesselName, userName, moorings) {
+  const cells = document.querySelectorAll('td.cell[onclick]');
+  for (const cell of cells) {
+    const onclick = cell.getAttribute('onclick') || '';
+    const matchID   = onclick.includes('openModal(' + crossingID + ',');
+    const matchDate = onclick.includes("'" + date + "'");
+    if (!matchID || !matchDate) continue;
+
+    // aggiorna classe
+    cell.classList.remove(
+      'cell-confirmed', 'cell-cancelled', 'cell-partial',
+      'cell-late', 'cell-empty-active'
+    );
+    if (cancelled) {
+      cell.classList.add('cell-cancelled');
+    } else if (confirmed) {
+      cell.classList.add('cell-confirmed');
+    } else {
+      cell.classList.add('cell-partial');
+    }
+
+    // aggiorna vessel
+    const vesselEl = cell.querySelector('.cell-vessel');
+    if (vesselEl) vesselEl.textContent = vesselName || '';
+
+    // aggiorna user
+    let userEl = cell.querySelector('.cell-user');
+    if (!userEl && userName) {
+      userEl = document.createElement('span');
+      userEl.className = 'cell-user';
+      const vesselUser = cell.querySelector('.cell-vessel-user');
+      if (vesselUser) vesselUser.appendChild(userEl);
+    }
+    if (userEl) userEl.textContent = userName || '';
+
+    // aggiorna status
+    const statusEl = cell.querySelector('.cell-status');
+    if (statusEl) {
+      if (cancelled) {
+        statusEl.innerHTML =
+          '<span class="cell-cancelled-icon">✗</span>' +
+          '<span class="cell-moorings">0x</span>';
+      } else if (confirmed) {
+        statusEl.innerHTML =
+          '<span class="cell-ok">✓</span>' +
+          '<span class="cell-moorings">' + moorings + 'x</span>';
+      } else {
+        statusEl.innerHTML = '<span class="cell-pending">…</span>';
+      }
+    }
+
+    break;
+  }
 }
 
 function setCancelled() {

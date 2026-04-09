@@ -11,36 +11,26 @@ import (
 
 var templateFuncs = template.FuncMap{
 	"prevMonth": func(m int) int {
-		if m == 1 {
-			return 12
-		}
+		if m == 1 { return 12 }
 		return m - 1
 	},
 	"nextMonth": func(m int) int {
-		if m == 12 {
-			return 1
-		}
+		if m == 12 { return 1 }
 		return m + 1
 	},
 	"deref": func(p *int) int {
-		if p == nil {
-			return 0
-		}
+		if p == nil { return 0 }
 		return *p
 	},
 	"isSelectedBase": func(baseID int, userBaseID *int) bool {
-		if userBaseID == nil {
-			return false
-		}
+		if userBaseID == nil { return false }
 		return *userBaseID == baseID
 	},
 	"italianMonthName": func(m int) string {
 		months := []string{"", "Gennaio", "Febbraio", "Marzo", "Aprile",
 			"Maggio", "Giugno", "Luglio", "Agosto",
 			"Settembre", "Ottobre", "Novembre", "Dicembre"}
-		if m >= 1 && m <= 12 {
-			return months[m]
-		}
+		if m >= 1 && m <= 12 { return months[m] }
 		return ""
 	},
 	"isWeekend": func(wd string) bool {
