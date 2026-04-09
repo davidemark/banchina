@@ -21,8 +21,8 @@ type SheetsPageData struct {
 
 func ServiceSheetsPage(w http.ResponseWriter, r *http.Request) {
 	sheets, _ := models.GetAllSheets()
-	types, _  := models.GetAllSheetTypes()
-	bases, _  := models.GetAllBases()
+	types, _ := models.GetAllSheetTypes()
+	bases, _ := models.GetAllBases()
 
 	now := time.Now()
 	years := []int{now.Year() - 1, now.Year(), now.Year() + 1}
@@ -43,8 +43,8 @@ func ServiceSheetsPage(w http.ResponseWriter, r *http.Request) {
 func ServiceSheetCreate(w http.ResponseWriter, r *http.Request) {
 	baseID, _ := strconv.Atoi(r.FormValue("base_id"))
 	typeID, _ := strconv.Atoi(r.FormValue("type_id"))
-	year, _   := strconv.Atoi(r.FormValue("year"))
-	month, _  := strconv.Atoi(r.FormValue("month"))
+	year, _ := strconv.Atoi(r.FormValue("year"))
+	month, _ := strconv.Atoi(r.FormValue("month"))
 
 	_, err := models.CreateSheet(baseID, typeID, year, month)
 	if err != nil {
@@ -77,8 +77,8 @@ func ServiceSheetDetail(w http.ResponseWriter, r *http.Request) {
 	}
 
 	crossings, _ := models.GetCrossingsBySheet(id)
-	entries, _   := models.GetEntriesForSheet(id)
-	rows         := models.BuildSheetRows(sheet, crossings, entries)
+	entries, _ := models.GetEntriesForSheet(id)
+	rows := models.BuildSheetRows(sheet, crossings, entries)
 
 	vesselType := models.VesselTypeForSheet(sheet.TypeName)
 	var vessels []models.Vessel
@@ -89,8 +89,8 @@ func ServiceSheetDetail(w http.ResponseWriter, r *http.Request) {
 	}
 
 	allSheets, _ := models.GetAllSheets()
-	users, _     := models.GetAllUsers()
-	u, _         := r.Context().Value(middlewares.UserKey).(*models.User)
+	users, _ := models.GetAllUsers()
+	u, _ := r.Context().Value(middlewares.UserKey).(*models.User)
 
 	RenderTyped(w, r, "sheet_detail.html", models.SheetDetailPageData{
 		Title:     sheet.BaseName + " — " + sheet.TypeName,
@@ -106,7 +106,7 @@ func ServiceSheetDetail(w http.ResponseWriter, r *http.Request) {
 
 func CrossingCreate(w http.ResponseWriter, r *http.Request) {
 	sheetID, _ := strconv.Atoi(r.FormValue("sheet_id"))
-	vesselID   := parseOptionalInt(r.FormValue("default_vessel_id"))
+	vesselID := parseOptionalInt(r.FormValue("default_vessel_id"))
 
 	err := models.CreateCrossing(
 		sheetID,
@@ -129,7 +129,7 @@ func CrossingCreate(w http.ResponseWriter, r *http.Request) {
 }
 
 func CrossingDelete(w http.ResponseWriter, r *http.Request) {
-	id, _   := strconv.Atoi(r.FormValue("id"))
+	id, _ := strconv.Atoi(r.FormValue("id"))
 	sheetID := r.FormValue("sheet_id")
 	if err := models.DeleteCrossing(id); err != nil {
 		http.Error(w, err.Error(), 500)
@@ -140,7 +140,7 @@ func CrossingDelete(w http.ResponseWriter, r *http.Request) {
 
 func CrossingCopy(w http.ResponseWriter, r *http.Request) {
 	fromSheetID, _ := strconv.Atoi(r.FormValue("from_sheet_id"))
-	toSheetID, _   := strconv.Atoi(r.FormValue("to_sheet_id"))
+	toSheetID, _ := strconv.Atoi(r.FormValue("to_sheet_id"))
 
 	if fromSheetID == 0 || toSheetID == 0 || fromSheetID == toSheetID {
 		http.Error(w, "schede non valide", 400)
@@ -161,15 +161,15 @@ func EntryUpsert(w http.ResponseWriter, r *http.Request) {
 	}
 
 	crossingID, _ := strconv.Atoi(r.FormValue("crossing_id"))
-	date          := r.FormValue("date")
-	vesselID      := parseOptionalInt(r.FormValue("vessel_id"))
-	moorings, _   := strconv.Atoi(r.FormValue("moorings"))
-	notes         := r.FormValue("notes")
-	confirmed     := r.FormValue("confirmed") == "1"
-	cancelled     := r.FormValue("cancelled") == "1"
+	date := r.FormValue("date")
+	vesselID := parseOptionalInt(r.FormValue("vessel_id"))
+	moorings, _ := strconv.Atoi(r.FormValue("moorings"))
+	notes := r.FormValue("notes")
+	confirmed := r.FormValue("confirmed") == "1"
+	cancelled := r.FormValue("cancelled") == "1"
 
 	if cancelled {
-		moorings  = 0
+		moorings = 0
 		confirmed = true
 		if notes == "" {
 			notes = "Corsa annullata"
@@ -184,9 +184,13 @@ func EntryUpsert(w http.ResponseWriter, r *http.Request) {
 
 	userID := &u.ID
 
+	// ormeggiatore effettivo per notifica telegram
+	notifyUserID := u.ID
+
 	if u.Role == "admin" {
 		if overrideUserID := parseOptionalInt(r.FormValue("user_id")); overrideUserID != nil {
 			userID = overrideUserID
+			notifyUserID = *overrideUserID
 		}
 		if confirmed && !cancelled && moorings == 1 && notes == "" {
 			notes = "Tutto OK come da programma"
@@ -232,14 +236,14 @@ func EntryUpsert(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if confirmed {
-		go sendTelegramNotification(crossingID, date, vesselID, moorings, notes, cancelled, u)
+		go sendTelegramNotification(crossingID, date, vesselID, moorings, notes, cancelled, u, notifyUserID)
 	}
 
 	w.WriteHeader(http.StatusOK)
 }
 
 func sendTelegramNotification(crossingID int, date string, vesselID *int,
-	moorings int, notes string, cancelled bool, u *models.User) {
+	moorings int, notes string, cancelled bool, u *models.User, notifyUserID int) {
 
 	crossing, err := models.GetCrossingByID(crossingID)
 	if err != nil {
@@ -261,15 +265,27 @@ func sendTelegramNotification(crossingID int, date string, vesselID *int,
 		}
 	}
 
+	// nome ormeggiatore effettivo
+	ormeggiatoreName := u.FullName
+	if notifyUserID != u.ID {
+		allUsers, _ := models.GetAllUsers()
+		for _, usr := range allUsers {
+			if usr.ID == notifyUserID {
+				ormeggiatoreName = usr.FullName
+				break
+			}
+		}
+	}
+
 	chatIDs, err := models.GetAdminChatIDs()
 	if err != nil || len(chatIDs) == 0 {
 		return
 	}
 
-	emoji  := "✅"
+	emoji := "✅"
 	status := "Corsa confermata"
 	if cancelled {
-		emoji  = "❌"
+		emoji = "❌"
 		status = "Corsa annullata"
 	}
 
@@ -287,7 +303,7 @@ func sendTelegramNotification(crossingID int, date string, vesselID *int,
 		date,
 		crossing.ArrivalTime, crossing.DepartureTime,
 		vesselName,
-		u.FullName,
+		ormeggiatoreName,
 		moorings,
 		notes,
 	)
@@ -297,7 +313,7 @@ func sendTelegramNotification(crossingID int, date string, vesselID *int,
 
 func UserSheetPage(w http.ResponseWriter, r *http.Request) {
 	now := time.Now()
-	year  := now.Year()
+	year := now.Year()
 	month := int(now.Month())
 
 	sheets, err := models.GetSheetsByMonth(year, month)
@@ -316,13 +332,13 @@ func UserSheetPage(w http.ResponseWriter, r *http.Request) {
 	for i := range sheets {
 		s := &sheets[i]
 		crossings, _ := models.GetCrossingsBySheet(s.ID)
-		entries, _   := models.GetEntriesForSheet(s.ID)
-		rows         := models.BuildSheetRows(s, crossings, entries)
+		entries, _ := models.GetEntriesForSheet(s.ID)
+		rows := models.BuildSheetRows(s, crossings, entries)
 		groups = append(groups, sheetGroup{s, crossings, rows})
 	}
 
 	vessels, _ := models.GetAllVessels()
-	users, _   := models.GetAllUsers()
+	users, _ := models.GetAllUsers()
 
 	Render(w, r, "user_sheet.html", models.PageData{
 		Title: "Turni del mese",

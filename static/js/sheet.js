@@ -162,9 +162,10 @@ function submitModal(confirmedValue) {
 
 function updateCell(crossingID, date, cancelled, confirmed, vesselName, userName, moorings) {
   const cells = document.querySelectorAll('td.cell[onclick]');
+
   for (const cell of cells) {
     const onclick = cell.getAttribute('onclick') || '';
-    const matchID   = onclick.includes('openModal(' + crossingID + ',');
+    const matchID   = new RegExp('openModal\\(\\s*' + crossingID + '\\s*,').test(onclick);
     const matchDate = onclick.includes("'" + date + "'");
     if (!matchID || !matchDate) continue;
 
@@ -210,7 +211,6 @@ function updateCell(crossingID, date, cancelled, confirmed, vesselName, userName
         statusEl.innerHTML = '<span class="cell-pending">…</span>';
       }
     }
-
     break;
   }
 }

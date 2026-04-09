@@ -33,6 +33,7 @@ func Init() {
 	}
 
 	createTables()
+	migrate()
 	seedSheetTypes()
 	createAdmin()
 }
@@ -96,12 +97,61 @@ func createTables() {
 			confirmed_at TEXT,
 			cancelled    BOOLEAN DEFAULT 0,
 			late_flag    BOOLEAN DEFAULT 0,
+			early_flag   BOOLEAN DEFAULT 0,
 			UNIQUE(crossing_id, date)
 		)`,
 	}
 	for _, q := range queries {
 		if _, err := DB.Exec(q); err != nil {
 			log.Fatal(err)
+		}
+	}
+}
+
+// migrate aggiunge colonne mancanti su DB esistenti
+func migrate() {
+	migrations := []struct {
+		table  string
+		column string
+		def    string
+	}{
+		{"crossing_entries", "early_flag", "BOOLEAN DEFAULT 0"},
+		{"crossing_entries", "cancelled", "BOOLEAN DEFAULT 0"},
+		{"crossing_entries", "confirmed_at", "TEXT"},
+		{"crossing_entries", "user_id", "INTEGER REFERENCES users(id)"},
+		{"crossing_entries", "vessel_id", "INTEGER REFERENCES vessels(id)"},
+		{"users", "telegram_chat_id", "TEXT"},
+	}
+
+	for _, m := range migrations {
+		// controlla se la colonna esiste già
+		rows, err := DB.Query(`PRAGMA table_info(` + m.table + `)`)
+		if err != nil {
+			log.Printf("migrate: PRAGMA error for %s: %v", m.table, err)
+			continue
+		}
+		exists := false
+		for rows.Next() {
+			var cid int
+			var name, colType string
+			var notNull int
+			var dfltValue interface{}
+			var pk int
+			rows.Scan(&cid, &name, &colType, &notNull, &dfltValue, &pk)
+			if name == m.column {
+				exists = true
+				break
+			}
+		}
+		rows.Close()
+
+		if !exists {
+			sql := `ALTER TABLE ` + m.table + ` ADD COLUMN ` + m.column + ` ` + m.def
+			if _, err := DB.Exec(sql); err != nil {
+				log.Printf("migrate: failed to add %s.%s: %v", m.table, m.column, err)
+			} else {
+				log.Printf("migrate: added column %s.%s", m.table, m.column)
+			}
 		}
 	}
 }
@@ -132,17 +182,11 @@ func createAdmin() {
 	username := config.App.AdminUsername
 	password := config.App.AdminPassword
 	fullName := config.App.AdminFullName
-	chatID := config.App.AdminTelegramID
+	chatID   := config.App.AdminTelegramID
 
-	if username == "" {
-		username = "admin"
-	}
-	if password == "" {
-		password = "admin"
-	}
-	if fullName == "" {
-		fullName = "Administrator"
-	}
+	if username == "" { username = "admin" }
+	if password == "" { password = "admin" }
+	if fullName == "" { fullName = "Administrator" }
 
 	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
 	if err != nil {
