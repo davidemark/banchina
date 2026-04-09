@@ -27,12 +27,10 @@ type Crossing struct {
 	ArrivalTime       string
 	DepartureTime     string
 	DefaultVesselID   *int
-	UserID            *int
 	Mon, Tue, Wed     bool
 	Thu, Fri, Sat     bool
 	Sun               bool
 	DefaultVesselName string
-	UserFullName      string
 }
 
 type CrossingEntry struct {
@@ -44,22 +42,23 @@ type CrossingEntry struct {
 	Moorings     int
 	Notes        string
 	Confirmed    bool
+	Cancelled    bool
 	LateFlag     bool
+	EarlyFlag    bool
 	ConfirmedAt  string
 	VesselName   string
 	UserFullName string
 }
 
 type CellData struct {
-	CrossingID          int
-	Date                string
-	Entry               *CrossingEntry
-	IsLate              bool
-	IsActive            bool
-	DefaultVesselName   string
-	DefaultUserFullName string
-	ArrivalTime         string
-	DepartureTime       string
+	CrossingID        int
+	Date              string
+	Entry             *CrossingEntry
+	IsLate            bool
+	IsActive          bool
+	DefaultVesselName string
+	ArrivalTime       string
+	DepartureTime     string
 }
 
 type SheetRow struct {
@@ -72,13 +71,13 @@ type SheetRow struct {
 func VesselTypeForSheet(sheetTypeName string) string {
 	switch sheetTypeName {
 	case "Mezzi veloci statali", "Mezzi veloci regionali":
-		return "Veloce"
-	case "Navi cisterna":
-		return "Nave Cisterna"
+		return "veloce"
+	case "Nave servizio statale", "Nave servizio integrativo":
+		return "nave"
 	case "Mini crociere":
-		return "Mini Crociera"
-	case "Navi":
-		return "Nave"
+		return "mini_crociera"
+	case "Navi cisterna":
+		return "nave_cisterna"
 	}
 	return ""
 }
@@ -109,6 +108,32 @@ func GetAllSheets() ([]ServiceSheet, error) {
 		JOIN service_sheet_types sst ON sst.id = ss.type_id
 		ORDER BY ss.year DESC, ss.month DESC, b.name
 	`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var sheets []ServiceSheet
+	for rows.Next() {
+		var s ServiceSheet
+		if err := rows.Scan(&s.ID, &s.BaseID, &s.TypeID, &s.Year, &s.Month,
+			&s.BaseName, &s.TypeName); err != nil {
+			return nil, err
+		}
+		sheets = append(sheets, s)
+	}
+	return sheets, nil
+}
+
+func GetSheetsByMonth(year, month int) ([]ServiceSheet, error) {
+	rows, err := db.DB.Query(`
+		SELECT ss.id, ss.base_id, ss.type_id, ss.year, ss.month,
+		       b.name, sst.name
+		FROM service_sheets ss
+		JOIN bases b                 ON b.id   = ss.base_id
+		JOIN service_sheet_types sst ON sst.id = ss.type_id
+		WHERE ss.year = ? AND ss.month = ?
+		ORDER BY b.name, sst.name
+	`, year, month)
 	if err != nil {
 		return nil, err
 	}
@@ -170,12 +195,11 @@ func DeleteSheet(id int) error {
 func GetCrossingsBySheet(sheetID int) ([]Crossing, error) {
 	rows, err := db.DB.Query(`
 		SELECT c.id, c.sheet_id, c.arrival_time, c.departure_time,
-		       c.default_vessel_id, c.user_id,
+		       c.default_vessel_id,
 		       c.mon, c.tue, c.wed, c.thu, c.fri, c.sat, c.sun,
-		       COALESCE(v.name, ''), COALESCE(u.full_name, '')
+		       COALESCE(v.name, '')
 		FROM crossings c
 		LEFT JOIN vessels v ON v.id = c.default_vessel_id
-		LEFT JOIN users   u ON u.id = c.user_id
 		WHERE c.sheet_id = ?
 		ORDER BY c.arrival_time
 	`, sheetID)
@@ -186,45 +210,22 @@ func GetCrossingsBySheet(sheetID int) ([]Crossing, error) {
 	return scanCrossings(rows)
 }
 
-func GetCrossingsByUser(userID, year, month int) ([]Crossing, error) {
-	rows, err := db.DB.Query(`
-		SELECT c.id, c.sheet_id, c.arrival_time, c.departure_time,
-		       c.default_vessel_id, c.user_id,
-		       c.mon, c.tue, c.wed, c.thu, c.fri, c.sat, c.sun,
-		       COALESCE(v.name, ''), COALESCE(u.full_name, '')
-		FROM crossings c
-		LEFT JOIN vessels v  ON v.id  = c.default_vessel_id
-		LEFT JOIN users   u  ON u.id  = c.user_id
-		JOIN service_sheets ss ON ss.id = c.sheet_id
-		WHERE c.user_id = ?
-		  AND ss.year   = ?
-		  AND ss.month  = ?
-		ORDER BY c.arrival_time
-	`, userID, year, month)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	return scanCrossings(rows)
-}
-
 func GetCrossingByID(id int) (*Crossing, error) {
 	row := db.DB.QueryRow(`
 		SELECT c.id, c.sheet_id, c.arrival_time, c.departure_time,
-		       c.default_vessel_id, c.user_id,
+		       c.default_vessel_id,
 		       c.mon, c.tue, c.wed, c.thu, c.fri, c.sat, c.sun,
-		       COALESCE(v.name, ''), COALESCE(u.full_name, '')
+		       COALESCE(v.name, '')
 		FROM crossings c
 		LEFT JOIN vessels v ON v.id = c.default_vessel_id
-		LEFT JOIN users   u ON u.id = c.user_id
 		WHERE c.id = ?
 	`, id)
 	var c Crossing
 	err := row.Scan(
 		&c.ID, &c.SheetID, &c.ArrivalTime, &c.DepartureTime,
-		&c.DefaultVesselID, &c.UserID,
+		&c.DefaultVesselID,
 		&c.Mon, &c.Tue, &c.Wed, &c.Thu, &c.Fri, &c.Sat, &c.Sun,
-		&c.DefaultVesselName, &c.UserFullName,
+		&c.DefaultVesselName,
 	)
 	if err != nil {
 		return nil, err
@@ -245,9 +246,9 @@ func scanCrossings(rows sqlRows) ([]Crossing, error) {
 		var c Crossing
 		if err := rows.Scan(
 			&c.ID, &c.SheetID, &c.ArrivalTime, &c.DepartureTime,
-			&c.DefaultVesselID, &c.UserID,
+			&c.DefaultVesselID,
 			&c.Mon, &c.Tue, &c.Wed, &c.Thu, &c.Fri, &c.Sat, &c.Sun,
-			&c.DefaultVesselName, &c.UserFullName,
+			&c.DefaultVesselName,
 		); err != nil {
 			return nil, err
 		}
@@ -257,30 +258,44 @@ func scanCrossings(rows sqlRows) ([]Crossing, error) {
 }
 
 func CreateCrossing(sheetID int, arrivalTime, departureTime string,
-	defaultVesselID, userID *int,
+	defaultVesselID *int,
 	mon, tue, wed, thu, fri, sat, sun bool) error {
 	_, err := db.DB.Exec(`
 		INSERT INTO crossings
-		(sheet_id, arrival_time, departure_time, default_vessel_id, user_id,
+		(sheet_id, arrival_time, departure_time, default_vessel_id,
 		 mon, tue, wed, thu, fri, sat, sun)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-	`, sheetID, arrivalTime, departureTime, defaultVesselID, userID,
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+	`, sheetID, arrivalTime, departureTime, defaultVesselID,
 		mon, tue, wed, thu, fri, sat, sun)
 	return err
 }
 
-func UpdateCrossing(id int, arrivalTime, departureTime string,
-	defaultVesselID, userID *int,
-	mon, tue, wed, thu, fri, sat, sun bool) error {
-	_, err := db.DB.Exec(`
-		UPDATE crossings SET
-			arrival_time = ?, departure_time = ?,
-			default_vessel_id = ?, user_id = ?,
-			mon=?, tue=?, wed=?, thu=?, fri=?, sat=?, sun=?
-		WHERE id = ?
-	`, arrivalTime, departureTime, defaultVesselID, userID,
-		mon, tue, wed, thu, fri, sat, sun, id)
-	return err
+func CopyCrossingsToSheet(fromSheetID, toSheetID int) error {
+	rows, err := db.DB.Query(`
+		SELECT arrival_time, departure_time, default_vessel_id,
+		       mon, tue, wed, thu, fri, sat, sun
+		FROM crossings WHERE sheet_id = ?
+		ORDER BY arrival_time
+	`, fromSheetID)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var arrivalTime, departureTime string
+		var defaultVesselID *int
+		var mon, tue, wed, thu, fri, sat, sun bool
+		if err := rows.Scan(&arrivalTime, &departureTime, &defaultVesselID,
+			&mon, &tue, &wed, &thu, &fri, &sat, &sun); err != nil {
+			return err
+		}
+		if err := CreateCrossing(toSheetID, arrivalTime, departureTime,
+			defaultVesselID, mon, tue, wed, thu, fri, sat, sun); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func DeleteCrossing(id int) error {
@@ -298,7 +313,8 @@ func GetEntriesForSheet(sheetID int) (map[string]*CrossingEntry, error) {
 		SELECT ce.id, ce.crossing_id, ce.date,
 		       ce.vessel_id, ce.user_id,
 		       ce.moorings, COALESCE(ce.notes, ''),
-		       ce.confirmed, ce.late_flag,
+		       ce.confirmed, ce.cancelled,
+		       ce.late_flag, ce.early_flag,
 		       COALESCE(ce.confirmed_at, ''),
 		       COALESCE(v.name, ''),
 		       COALESCE(u.full_name, '')
@@ -321,7 +337,8 @@ func GetEntriesForSheet(sheetID int) (map[string]*CrossingEntry, error) {
 			&e.ID, &e.CrossingID, &e.Date,
 			&e.VesselID, &e.UserID,
 			&e.Moorings, &e.Notes,
-			&e.Confirmed, &e.LateFlag,
+			&e.Confirmed, &e.Cancelled,
+			&e.LateFlag, &e.EarlyFlag,
 			&e.ConfirmedAt,
 			&e.VesselName,
 			&e.UserFullName,
@@ -335,40 +352,35 @@ func GetEntriesForSheet(sheetID int) (map[string]*CrossingEntry, error) {
 }
 
 func UpsertEntry(crossingID int, date string, vesselID, userID *int,
-	moorings int, notes string, confirmed bool) error {
+	moorings int, notes string, confirmed, cancelled bool) error {
 	confirmedAt := ""
 	if confirmed {
 		confirmedAt = time.Now().Format("15:04")
 	}
 	_, err := db.DB.Exec(`
 		INSERT INTO crossing_entries
-			(crossing_id, date, vessel_id, user_id, moorings, notes, confirmed, confirmed_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+			(crossing_id, date, vessel_id, user_id, moorings, notes,
+			 confirmed, cancelled, confirmed_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT(crossing_id, date) DO UPDATE SET
 			vessel_id    = excluded.vessel_id,
 			user_id      = excluded.user_id,
 			moorings     = excluded.moorings,
 			notes        = excluded.notes,
 			confirmed    = excluded.confirmed,
+			cancelled    = excluded.cancelled,
 			confirmed_at = CASE
 				WHEN excluded.confirmed = 1 AND confirmed_at IS NULL
 				THEN excluded.confirmed_at
 				ELSE confirmed_at
 			END
-	`, crossingID, date, vesselID, userID, moorings, notes, confirmed, confirmedAt)
+	`, crossingID, date, vesselID, userID, moorings, notes,
+		confirmed, cancelled, confirmedAt)
 	return err
 }
 
-func SetLateFlag(crossingID int, date string) error {
-	_, err := db.DB.Exec(`
-		INSERT INTO crossing_entries (crossing_id, date, late_flag)
-		VALUES (?, ?, 1)
-		ON CONFLICT(crossing_id, date) DO UPDATE SET late_flag = 1
-	`, crossingID, date)
-	return err
-}
-
-func AdminUpdateEntry(id int, vesselID, userID *int, moorings int, notes string, confirmed bool) error {
+func AdminUpdateEntry(id int, vesselID, userID *int,
+	moorings int, notes string, confirmed, cancelled bool) error {
 	confirmedAt := ""
 	if confirmed {
 		confirmedAt = time.Now().Format("15:04")
@@ -380,14 +392,24 @@ func AdminUpdateEntry(id int, vesselID, userID *int, moorings int, notes string,
 		    moorings     = ?,
 		    notes        = ?,
 		    confirmed    = ?,
+		    cancelled    = ?,
 		    confirmed_at = CASE
 		        WHEN ? = 1 AND confirmed_at IS NULL
 		        THEN ?
 		        ELSE confirmed_at
 		    END
 		WHERE id = ?
-	`, vesselID, userID, moorings, notes, confirmed,
+	`, vesselID, userID, moorings, notes, confirmed, cancelled,
 		confirmed, confirmedAt, id)
+	return err
+}
+
+func SetLateFlag(crossingID int, date string) error {
+	_, err := db.DB.Exec(`
+		INSERT INTO crossing_entries (crossing_id, date, late_flag)
+		VALUES (?, ?, 1)
+		ON CONFLICT(crossing_id, date) DO UPDATE SET late_flag = 1
+	`, crossingID, date)
 	return err
 }
 
@@ -408,13 +430,12 @@ func BuildSheetRows(sheet *ServiceSheet, crossings []Crossing,
 		for j, c := range crossings {
 			isActive := crossingActiveOnDay(c, wd)
 			cell := CellData{
-				CrossingID:          c.ID,
-				Date:                date,
-				IsActive:            isActive,
-				DefaultVesselName:   c.DefaultVesselName,
-				DefaultUserFullName: c.UserFullName,
-				ArrivalTime:         c.ArrivalTime,
-				DepartureTime:       c.DepartureTime,
+				CrossingID:        c.ID,
+				Date:              date,
+				IsActive:          isActive,
+				DefaultVesselName: c.DefaultVesselName,
+				ArrivalTime:       c.ArrivalTime,
+				DepartureTime:     c.DepartureTime,
 			}
 
 			if isActive {
@@ -422,7 +443,7 @@ func BuildSheetRows(sheet *ServiceSheet, crossings []Crossing,
 				entry := entries[key]
 				cell.Entry = entry
 
-				if entry == nil || !entry.Confirmed {
+				if entry == nil || (!entry.Confirmed && !entry.Cancelled) {
 					deadline := parseDatetime(date, c.DepartureTime).Add(time.Hour)
 					if now.After(deadline) {
 						cell.IsLate = true

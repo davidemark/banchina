@@ -44,18 +44,18 @@ func createTables() {
 			name TEXT NOT NULL UNIQUE
 		)`,
 		`CREATE TABLE IF NOT EXISTS users (
-			id                 INTEGER PRIMARY KEY AUTOINCREMENT,
-			username           TEXT NOT NULL UNIQUE,
-			password_hash      TEXT NOT NULL,
-			full_name          TEXT,
-			role               TEXT NOT NULL,
-			active             BOOLEAN DEFAULT 1,
-			telegram_chat_id   TEXT
+			id               INTEGER PRIMARY KEY AUTOINCREMENT,
+			username         TEXT NOT NULL UNIQUE,
+			password_hash    TEXT NOT NULL,
+			full_name        TEXT,
+			role             TEXT NOT NULL,
+			active           BOOLEAN DEFAULT 1,
+			telegram_chat_id TEXT
 		)`,
 		`CREATE TABLE IF NOT EXISTS vessels (
 			id   INTEGER PRIMARY KEY AUTOINCREMENT,
 			name TEXT NOT NULL UNIQUE,
-			type TEXT NOT NULL CHECK(type IN ('Veloce','Nave','Mini Crociera','Nave Cisterna'))
+			type TEXT NOT NULL CHECK(type IN ('veloce','nave','mini_crociera','nave_cisterna'))
 		)`,
 		`CREATE TABLE IF NOT EXISTS service_sheet_types (
 			id   INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -75,7 +75,6 @@ func createTables() {
 			arrival_time      TEXT NOT NULL,
 			departure_time    TEXT NOT NULL,
 			default_vessel_id INTEGER REFERENCES vessels(id),
-			user_id           INTEGER REFERENCES users(id),
 			mon BOOLEAN DEFAULT 1,
 			tue BOOLEAN DEFAULT 1,
 			wed BOOLEAN DEFAULT 1,
@@ -95,6 +94,7 @@ func createTables() {
 			notes        TEXT,
 			confirmed    BOOLEAN DEFAULT 0,
 			confirmed_at TEXT,
+			cancelled    BOOLEAN DEFAULT 0,
 			late_flag    BOOLEAN DEFAULT 0,
 			UNIQUE(crossing_id, date)
 		)`,
@@ -110,9 +110,10 @@ func seedSheetTypes() {
 	types := []string{
 		"Mezzi veloci statali",
 		"Mezzi veloci regionali",
-		"Navi cisterna",
+		"Nave servizio statale",
+		"Nave servizio integrativo",
 		"Mini crociere",
-		"Navi",
+		"Navi cisterna",
 	}
 	for _, t := range types {
 		DB.Exec(`INSERT OR IGNORE INTO service_sheet_types (name) VALUES (?)`, t)

@@ -59,26 +59,28 @@ var templateFuncs = template.FuncMap{
 	},
 }
 
+func noCache(w http.ResponseWriter) {
+	w.Header().Set("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
+	w.Header().Set("Pragma", "no-cache")
+	w.Header().Set("Expires", "0")
+}
+
 func Render(w http.ResponseWriter, r *http.Request, tmpl string, pd models.PageData) {
+	noCache(w)
 	if u, ok := r.Context().Value(middlewares.UserKey).(*models.User); ok {
 		pd.User = u
 	}
-
-	// solo layout + template specifico + partials
-	// NON caricare tutti i templates/*.html con glob
 	files := []string{
 		"templates/layout.html",
 		"templates/" + tmpl,
 	}
 	partials, _ := filepath.Glob("templates/partials/*.html")
 	files = append(files, partials...)
-
 	t, err := template.New("").Funcs(templateFuncs).ParseFiles(files...)
 	if err != nil {
 		http.Error(w, err.Error(), 500)
 		return
 	}
-
 	var buf bytes.Buffer
 	if err := t.ExecuteTemplate(&buf, "layout.html", pd); err != nil {
 		http.Error(w, err.Error(), 500)
@@ -88,6 +90,7 @@ func Render(w http.ResponseWriter, r *http.Request, tmpl string, pd models.PageD
 }
 
 func RenderPartial(w http.ResponseWriter, partial string, data any) {
+	noCache(w)
 	t, err := template.New("").Funcs(templateFuncs).ParseFiles("templates/" + partial)
 	if err != nil {
 		http.Error(w, err.Error(), 500)
@@ -95,7 +98,6 @@ func RenderPartial(w http.ResponseWriter, partial string, data any) {
 	}
 	name := filepath.Base(partial)
 	name = name[:len(name)-5]
-
 	var buf bytes.Buffer
 	if err := t.ExecuteTemplate(&buf, name, data); err != nil {
 		http.Error(w, err.Error(), 500)
@@ -105,19 +107,18 @@ func RenderPartial(w http.ResponseWriter, partial string, data any) {
 }
 
 func RenderTyped(w http.ResponseWriter, r *http.Request, tmpl string, data any) {
+	noCache(w)
 	files := []string{
 		"templates/layout.html",
 		"templates/" + tmpl,
 	}
 	partials, _ := filepath.Glob("templates/partials/*.html")
 	files = append(files, partials...)
-
 	t, err := template.New("").Funcs(templateFuncs).ParseFiles(files...)
 	if err != nil {
 		http.Error(w, err.Error(), 500)
 		return
 	}
-
 	var buf bytes.Buffer
 	if err := t.ExecuteTemplate(&buf, "layout.html", data); err != nil {
 		http.Error(w, err.Error(), 500)

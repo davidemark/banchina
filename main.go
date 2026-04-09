@@ -43,6 +43,7 @@ func main() {
 	mux.HandleFunc("/admin/basi/delete", middlewares.RequireAdmin(handlers.BaseDelete))
 	mux.HandleFunc("/admin/basi", middlewares.RequireAdmin(handlers.BasesPage))
 
+	mux.HandleFunc("/admin/schede/corse/copia", middlewares.RequireAdmin(handlers.CrossingCopy))
 	mux.HandleFunc("/admin/schede/corse/create", middlewares.RequireAdmin(handlers.CrossingCreate))
 	mux.HandleFunc("/admin/schede/corse/delete", middlewares.RequireAdmin(handlers.CrossingDelete))
 	mux.HandleFunc("/admin/schede/dettaglio", middlewares.RequireAdmin(handlers.ServiceSheetDetail))
@@ -56,7 +57,6 @@ func main() {
 	mux.HandleFunc("/turni", middlewares.RequireAuth(handlers.UserSheetPage))
 
 	mux.Handle("/static/", http.StripPrefix("/static/", http.FileServer(http.Dir("static"))))
-
 	mux.HandleFunc("/", handlers.WelcomePage)
 
 	log.Println("Server avviato su :8080")

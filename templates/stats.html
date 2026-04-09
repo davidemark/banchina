@@ -8,13 +8,12 @@
   <div class="admin-header">
     <div>
       <h2>Statistiche</h2>
-      <p>Ormeggi e disormeggi per utente</p>
+      <p>Ormeggi e disormeggi per utente, base e tipo scheda</p>
     </div>
     <a href="/dashboard" class="btn-back">← Dashboard</a>
   </div>
 
-  {{/* Filtri */}}
-  <form method="GET" action="/admin/statistiche" class="stats-filter-section">
+  <form method="GET" action="/admin/statistiche" class="sheets-filter-section">
     <div class="sheets-filter-header">
       <span class="sheets-filter-label">Filtri</span>
       <button type="submit" class="btn-add" style="padding:0.35rem 1rem;font-size:0.85rem">Applica</button>
@@ -31,7 +30,7 @@
       <div class="filter-group">
         <label>Mese</label>
         <select name="month">
-          <option value="0" {{if eq .Data.Month 0}}selected{{end}}>Tutti</option>
+          <option value="0"  {{if eq .Data.Month 0}}selected{{end}}>Tutti</option>
           <option value="1"  {{if eq .Data.Month 1}}selected{{end}}>Gennaio</option>
           <option value="2"  {{if eq .Data.Month 2}}selected{{end}}>Febbraio</option>
           <option value="3"  {{if eq .Data.Month 3}}selected{{end}}>Marzo</option>
@@ -47,23 +46,25 @@
         </select>
       </div>
       <div class="filter-group">
-        <label>Tipo mezzo</label>
-        <select name="vessel_type">
-          <option value="" {{if eq .Data.VesselType ""}}selected{{end}}>Tutti</option>
-          <option value="Veloce"        {{if eq .Data.VesselType "Veloce"}}selected{{end}}>Mezzi veloci</option>
-          <option value="Nave"          {{if eq .Data.VesselType "Nave"}}selected{{end}}>Navi</option>
-          <option value="Mini Crociera" {{if eq .Data.VesselType "Mini Crociera"}}selected{{end}}>Mini crociere</option>
-          <option value="Nave Cisterna" {{if eq .Data.VesselType "Nave Cisterna"}}selected{{end}}>Navi cisterna</option>
+        <label>Tipo scheda</label>
+        <select name="sheet_type">
+          <option value="" {{if eq .Data.SheetTypeName ""}}selected{{end}}>Tutti</option>
+          {{range .Data.SheetTypes}}
+          <option value="{{.Name}}" {{if eq $.Data.SheetTypeName .Name}}selected{{end}}>
+            {{.Name}}
+          </option>
+          {{end}}
         </select>
       </div>
     </div>
   </form>
 
   {{if .Data.Result}}
-  {{$result := .Data.Result}}
+  {{$r := .Data.Result}}
 
-  {{/* Tabella per utente */}}
-  {{if $result.Rows}}
+  {{if $r.Rows}}
+
+  {{/* 1. Dettaglio per utente */}}
   <div class="stats-section">
     <div class="stats-section-title">Dettaglio per utente</div>
     <table class="stats-table">
@@ -77,7 +78,7 @@
         </tr>
       </thead>
       <tbody>
-        {{range $result.Rows}}
+        {{range $r.Rows}}
         {{$row := .}}
         {{range .Stats}}
         <tr>
@@ -98,7 +99,68 @@
     </table>
   </div>
 
-  {{/* Totali per base */}}
+  {{/* 2. Totale per tipo scheda (tutte le basi) */}}
+  {{if $r.SheetTypeTotals}}
+  <div class="stats-section">
+    <div class="stats-section-title">Totale per tipo scheda — tutte le basi</div>
+    <table class="stats-table">
+      <thead>
+        <tr>
+          <th>Tipo scheda</th>
+          <th class="num">Ormeggi</th>
+          <th class="num">Disormeggi</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{range $r.SheetTypeTotals}}
+        <tr>
+          <td>{{.TypeName}}</td>
+          <td class="num">{{.TotalMoor}}</td>
+          <td class="num">{{.TotalUnmoor}}</td>
+        </tr>
+        {{end}}
+        <tr class="grand-total-row">
+          <td>Totale generale</td>
+          <td class="num">{{$r.GrandMoor}}</td>
+          <td class="num">{{$r.GrandUnmoor}}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  {{end}}
+
+  {{/* 3. Totale per base e tipo scheda */}}
+  {{if $r.BaseSheetTypeTotals}}
+  <div class="stats-section">
+    <div class="stats-section-title">Totale per base e tipo scheda</div>
+    <table class="stats-table">
+      <thead>
+        <tr>
+          <th>Base</th>
+          <th>Tipo scheda</th>
+          <th class="num">Ormeggi</th>
+          <th class="num">Disormeggi</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{$prevBase := ""}}
+        {{range $r.BaseSheetTypeTotals}}
+        {{if and (ne .BaseName $prevBase) (ne $prevBase "")}}
+        {{end}}
+        <tr>
+          <td>{{.BaseName}}</td>
+          <td>{{.TypeName}}</td>
+          <td class="num">{{.TotalMoor}}</td>
+          <td class="num">{{.TotalUnmoor}}</td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+  {{end}}
+
+  {{/* 4. Totale per base (tutti i tipi) */}}
+  {{if $r.BaseTotals}}
   <div class="stats-section">
     <div class="stats-section-title">Totale per base</div>
     <table class="stats-table">
@@ -110,7 +172,7 @@
         </tr>
       </thead>
       <tbody>
-        {{range $result.BaseTotals}}
+        {{range $r.BaseTotals}}
         <tr>
           <td>{{.BaseName}}</td>
           <td class="num">{{.TotalMoor}}</td>
@@ -119,17 +181,17 @@
         {{end}}
         <tr class="grand-total-row">
           <td>Totale generale</td>
-          <td class="num">{{$result.GrandMoor}}</td>
-          <td class="num">{{$result.GrandUnmoor}}</td>
+          <td class="num">{{$r.GrandMoor}}</td>
+          <td class="num">{{$r.GrandUnmoor}}</td>
         </tr>
       </tbody>
     </table>
   </div>
+  {{end}}
 
   {{else}}
   <p class="empty">Nessun dato per il periodo selezionato.</p>
   {{end}}
-
   {{end}}
 </div>
 {{end}}

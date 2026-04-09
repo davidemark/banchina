@@ -58,6 +58,11 @@
   font-size: 0.82rem;
 }
 
+.crossing-vessel {
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+}
+
 .day-num {
   font-weight: 500;
   color: var(--color-primary);
@@ -69,11 +74,8 @@
   color: var(--color-text-muted);
 }
 
-.weekend .col-date { background: var(--color-bg); opacity: 0.85; }
+.weekend .col-date { opacity: 0.85; }
 .weekend td        { background: #fafaf7; }
-.weekend td.cell-confirmed { background: #f0fdf4; }
-.weekend td.cell-partial   { background: #fefce8; }
-.weekend td.cell-late      { background: #fef2f2; }
 
 [data-theme="dark"] .weekend td { background: #1e1e35; }
 
@@ -92,10 +94,17 @@
 .cell-partial      { background: #fefce8; }
 .cell-late         { background: #fef2f2; }
 .cell-empty-active { background: var(--color-surface); }
+.cell-cancelled    { background: #fef2f2 !important; }
 
 [data-theme="dark"] .cell-confirmed { background: #14532d33; }
 [data-theme="dark"] .cell-partial   { background: #71350033; }
 [data-theme="dark"] .cell-late      { background: #7f1d1d33; }
+[data-theme="dark"] .cell-cancelled { background: #450a0a33 !important; }
+
+.weekend td.cell-confirmed { background: #f0fdf4; }
+.weekend td.cell-partial   { background: #fefce8; }
+.weekend td.cell-late      { background: #fef2f2; }
+.weekend td.cell-cancelled { background: #fef2f2 !important; }
 
 .cell-content {
   display: flex;
@@ -113,8 +122,8 @@
   gap: 1px;
 }
 
-.cell-vessel  { font-weight: 500; color: var(--color-text); }
-.cell-user    { font-size: 0.72rem; color: var(--color-accent); }
+.cell-vessel       { font-weight: 500; color: var(--color-text); }
+.cell-user         { font-size: 0.72rem; color: var(--color-accent); }
 
 .cell-status {
   display: flex;
@@ -123,11 +132,12 @@
   margin-top: 2px;
 }
 
-.cell-moorings   { color: var(--color-text-muted); font-size: 0.72rem; }
-.cell-ok         { color: #16a34a; }
-.cell-late-badge { color: var(--color-error); }
-.cell-pending    { color: var(--color-text-muted); font-size: 0.85rem; }
-.cell-empty      { color: var(--color-text-light); }
+.cell-moorings      { color: var(--color-text-muted); font-size: 0.72rem; }
+.cell-ok            { color: #16a34a; }
+.cell-late-badge    { color: var(--color-error); }
+.cell-pending       { color: var(--color-text-muted); font-size: 0.85rem; }
+.cell-empty         { color: var(--color-text-light); }
+.cell-cancelled-icon { color: var(--color-error); font-weight: 500; }
 
 .btn-xs {
   padding: 0.1rem 0.45rem;
@@ -285,7 +295,16 @@
   flex-wrap: wrap;
 }
 
-/* bottone Salva admin — stile intermedio */
+.modal-error {
+  background: #fef2f2;
+  color: var(--color-error);
+  border: 1px solid #fecaca;
+  border-radius: var(--radius-sm);
+  padding: 0.5rem 0.85rem;
+  font-size: 0.88rem;
+  margin-bottom: 0.75rem;
+}
+
 .btn-edit-plain {
   padding: 0.5rem 1rem;
   background: transparent;
@@ -311,6 +330,17 @@
   margin-bottom: 1rem;
 }
 
+.cancelled-badge {
+  display: inline-block;
+  background: #fee2e2;
+  color: #991b1b;
+  padding: 0.3rem 0.9rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.85rem;
+  font-weight: 500;
+  margin-bottom: 1rem;
+}
+
 .confirmed-table {
   width: 100%;
   font-size: 0.9rem;
@@ -328,14 +358,4 @@
   text-transform: uppercase;
   letter-spacing: 0.04em;
   width: 90px;
-}
-
-.modal-error {
-  background: #fef2f2;
-  color: var(--color-error);
-  border: 1px solid #fecaca;
-  border-radius: var(--radius-sm);
-  padding: 0.5rem 0.85rem;
-  font-size: 0.88rem;
-  margin-bottom: 0.75rem;
 }
