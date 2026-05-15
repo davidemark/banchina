@@ -60,6 +60,6 @@ func main() {
 	mux.Handle("/static/", http.StripPrefix("/static/", http.FileServer(http.Dir("static"))))
 	mux.HandleFunc("/", handlers.WelcomePage)
 
-	log.Println("Server avviato su :8080")
-	http.ListenAndServe(":8080", mux)
+	log.Println("Server avviato su : " + config.App.Port)
+	http.ListenAndServe(":"+config.App.Port, mux)
 }

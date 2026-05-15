@@ -15,6 +15,7 @@ type Config struct {
 	AdminFullName   string
 	AdminTelegramID string
 	DBPath          string
+	Port            string
 }
 
 var App Config
@@ -30,5 +31,6 @@ func Load() {
 		AdminFullName:   strings.TrimSpace(os.Getenv("ADMIN_FULLNAME")),
 		AdminTelegramID: strings.TrimSpace(os.Getenv("ADMIN_TELEGRAM_ID")),
 		DBPath:          strings.TrimSpace(os.Getenv("DB_PATH")),
+		Port:            strings.TrimSpace(os.Getenv("PORT")),
 	}
 }
