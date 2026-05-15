@@ -5,6 +5,10 @@ go get golang.org/x/crypto/bcrypt
 go get github.com/joho/godotenv
 go install github.com/go-delve/delve/cmd/dlv@latest
 
+go mod tidy
+go run .
+go build
+
 non viene selezionato in automatico lo user loggato nel campo ormeggiatore della modale.
 questo rompe tutto il resto
 
