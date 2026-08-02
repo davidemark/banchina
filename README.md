@@ -1,41 +1,65 @@
-# Banchina Go
-go mod init banchina
-go get modernc.org/sqlite
-go get golang.org/x/crypto/bcrypt
-go get github.com/joho/godotenv
-go install github.com/go-delve/delve/cmd/dlv@latest
+# Banchina
 
+A shift and service-sheet management system for a mooring crew (*ormeggiatori*) operating across multiple bases and vessels — built to replace paper service sheets with a small self-hosted web app.
+
+## What it does
+
+- **Auth & roles** — cookie-session login with bcrypt-hashed passwords; two roles, `admin` and regular user, enforced via middleware on every route.
+- **Service sheets** (*schede*) — admins create and manage service sheets per base/period, including individual crossings/runs (*corse*), copying a sheet forward, and deleting entries.
+- **Crew shift entries** (*turni*) — each user opens their own sheet and logs their shift entries against it.
+- **Vessels & bases** (*mezzi*, *basi*) — CRUD for the vessels and operating bases the schedule is built around.
+- **Statistics** — an admin-only stats page aggregating moorings, un-moorings, and cancelled runs.
+- **User management** — admins create/update/delete users and reset passwords.
+- **Telegram notifications** — the app can push updates to a Telegram chat.
+
+## Stack
+
+- **Language:** Go
+- **HTTP:** standard library `net/http` (no framework), `html/template` for server-rendered pages
+- **Database:** SQLite (`modernc.org/sqlite`, pure Go, no CGO)
+- **Auth:** bcrypt password hashing, cookie-based sessions
+- **Config:** `godotenv`
+
+## Getting started
+
+```bash
 go mod tidy
 go run .
+```
+
+Build a binary:
+
+```bash
 go build
+```
 
-non viene selezionato in automatico lo user loggato nel campo ormeggiatore della modale.
-questo rompe tutto il resto
+## Deployment
 
-nelle statistiche oltre a ormeggi e disormeggi voglio aggiungere la colonna delle corse annullate
+Cross-compile for a Linux server:
 
-- anno e mese devono essere quelli correnti di default nella creazione scheda
-- sabgato e domenica devono avere la stesso colore degi altri giorni. non mi interessa che siano weekend.
-
-
-## How to deploy
-
-### Compilo su linux
+```bash
 GOOS=linux GOARCH=amd64 go build -o banchina .
+```
 
-### Copio sul server
+Copy the binary and assets over:
+
+```bash
 scp banchina user@server:/opt/banchina/
 scp -r templates/ static/ user@server:/opt/banchina/
 scp .env user@server:/opt/banchina/
+```
 
-### Sul server
+On the server:
+
+```bash
 mkdir -p /opt/banchina/data
 cd /opt/banchina
 ./banchina
+```
 
-### Servizio systemd
-sudo nano /etc/systemd/system/banchina.service
+### systemd service
 
+```ini
 [Unit]
 Description=Banchina
 After=network.target
@@ -50,14 +74,19 @@ RestartSec=5
 
 [Install]
 WantedBy=multi-user.target
+```
 
+```bash
 sudo systemctl daemon-reload
 sudo systemctl enable banchina
 sudo systemctl start banchina
+```
 
-## Script backup db
-sudo nano /opt/banchina/backup.sh
+### Automated backups
 
+Nightly SQLite backup, keeping the last 30, via cron (`0 3 * * *`):
+
+```bash
 #!/bin/bash
 BACKUP_DIR="/opt/banchina/backups"
 DB_PATH="/opt/banchina/data/banchina.db"
@@ -69,11 +98,14 @@ sqlite3 "$DB_PATH" ".backup '$BACKUP_FILE'"
 gzip "$BACKUP_FILE"
 ls -t "$BACKUP_DIR"/*.db.gz | tail -n +31 | xargs rm -f
 echo "$(date): backup completato ${BACKUP_FILE}.gz" >> "$BACKUP_DIR/backup.log"
+```
 
-sudo chmod +x /opt/banchina/backup.sh
+### Networking
 
-## Crontab ogni notte alle 3
-sudo crontab -e
-0 3 * * * /opt/banchina/backup.sh
+The server is reached over [Tailscale](https://tailscale.com/):
 
-sudo dnf install sqlite -y
+```bash
+curl -fsSL https://tailscale.com/install.sh | sh
+sudo tailscale up --authkey=<your-authkey>
+tailscale status
+```
