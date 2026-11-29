@@ -60,3 +60,7 @@ In production it runs as a systemd service (`EnvironmentFile` pointing at the `.
 - There are no automated tests yet.
 - It is built for one server and one SQLite database. There is no multi-server setup.
 - Telegram sends are best effort: a failed send is only written to the log.
+
+## License
+
+Copyright (c) 2026 Davide Mark Sardella. All rights reserved. See the LICENSE file.
